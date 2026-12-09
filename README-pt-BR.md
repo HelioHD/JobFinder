@@ -4,7 +4,7 @@
 
 Site pessoal pra buscar vagas em várias fontes (Vagas.com, InfoJobs, Indeed Brasil, Trampos.co, LinkedIn público, We Work Remotely, Remotive, Arbeitnow) com filtros totalmente personalizáveis (tipo de vaga, presencial / remoto BR / remoto mundo, palavras-chave, salário, senioridade, **bairro/região específica**...) e envio das vagas escolhidas por e-mail.
 
-> **Status atual**: Etapas 1–13 concluídas. **9 fontes registradas** (8 ativas + Google Jobs como toggle manual), filtros salvos, alertas automáticos por e-mail (Gmail SMTP), banco SQLite, deduplicação entre fontes, perfil do candidato importado do LinkedIn ou de um currículo em PDF, vagas ranqueadas contra esse perfil por IA local, analisador do perfil do LinkedIn e gerador de currículo no formato que os filtros de RH leem (PDF + Word), com banca de sete avaliadores por vaga.
+> **Status atual**: Etapas 1–14 concluídas. **9 fontes registradas** (8 ativas + Google Jobs como toggle manual), filtros salvos, alertas automáticos por e-mail (Gmail SMTP), banco SQLite, deduplicação entre fontes, perfil do candidato importado do LinkedIn ou de um currículo em PDF, vagas ranqueadas contra esse perfil por IA local, analisador do perfil do LinkedIn e gerador de currículo no formato que os filtros de RH leem (PDF + Word), com banca de sete avaliadores por vaga, e acompanhamento de candidaturas.
 
 ## Roadmap por etapas
 
@@ -21,7 +21,7 @@ Site pessoal pra buscar vagas em várias fontes (Vagas.com, InfoJobs, Indeed Bra
 - [x] **Etapa 11** — Pontuação das vagas com IA local (Ollama)
 - [x] **Etapa 12** — Analisador do perfil do LinkedIn (perfil x vagas do banco, texto sugerido, consistência com o CV)
 - [x] **Etapa 13** — Banca do currículo (sete avaliadores por vaga) + gerador de currículo para ATS (PDF + Word)
-- [ ] **Etapa 14** — Tracker de candidaturas
+- [x] **Etapa 14** — Tracker de candidaturas
 - [ ] **Etapa 15** — Envio por e-mail com fila de aprovação
 - [ ] **Etapa 16** — Scraping confiável (painel de saúde, testes, Gupy)
 - [ ] **Etapa 17** — UX (dashboard do dia, CSV, resumo diário)
@@ -181,6 +181,26 @@ Proteções, cada uma colocada depois que um teste mostrou o problema:
 - Quando a vaga continua barrando depois da reescrita, a tela diz com todas as
   letras que o que falta são competências, e reescrever não resolve.
 
+## Acompanhamento de candidaturas (etapa 14)
+
+A aba **Candidaturas** (`/applications`) é um quadro com cinco colunas: Salvas,
+Candidatei, Em processo (entrevista, teste), Proposta e Encerradas (contratado,
+não passou, desisti).
+
+- Todo card de vaga do app tem os botões **Salvar** e **Candidatei**; depois de
+  marcada, a vaga mostra a situação no lugar dos botões. Vagas de fora do app
+  (indicação, Gupy, site da empresa) entram à mão.
+- Cada candidatura guarda os dados da vaga naquele momento (então sobrevive se a
+  vaga sair do banco), o histórico de situações com anotações, próximo passo e
+  data, contato, salário e anotações.
+- **"Candidatei com esta versão"**, na página da banca (etapa 13), liga a
+  candidatura ao currículo enviado; o card ganha um atalho de volta pra ele.
+- **Pede ação** quando chega a data do próximo passo, ou depois de 7 dias em
+  "Candidatei" sem resposta e sem próximo passo marcado (hora do follow-up).
+- Números: ativas, enviadas na semana, pedindo ação e taxa de resposta (a parte
+  das enviadas que chegou a entrevista, teste, proposta ou recusa; só aparece a
+  partir de 5 enviadas, porque com menos não diz nada).
+
 ## Visual
 
 A interface segue a base **Delfino UI**, comum aos projetos do autor:
@@ -336,6 +356,11 @@ API em `http://127.0.0.1:8765` (docs em `/docs`). App em `http://localhost:5173`
 | PUT  | `/reviews/{id}/resume` | Salva a edição da versão nova |
 | GET  | `/reviews/{id}/prompt` | O prompt original com currículo e vaga |
 | DELETE | `/reviews/{id}` | Apaga uma banca |
+| GET  | `/applications` | Candidaturas acompanhadas, com aviso de follow-up |
+| GET  | `/applications/stats` | Contagem por situação, enviadas na semana, follow-ups pendentes, taxa de resposta |
+| POST | `/applications` | Acompanha uma vaga (`{jobId, status}`) ou uma entrada manual (`{jobTitle, company, url}`); devolve a existente se a vaga já estiver acompanhada |
+| PATCH | `/applications/{id}` | Muda situação (com anotação), próximo passo, contato, anotações, currículo ligado |
+| DELETE | `/applications/{id}` | Para de acompanhar |
 
 ## Configurando e-mail (Gmail SMTP)
 
@@ -398,6 +423,7 @@ JobFinder/
 │   │   │   ├── scores.py            # ranking + pontuação com IA
 │   │   │   ├── linkedin.py          # analisador do LinkedIn
 │   │   │   ├── resume.py            # arquivos do currículo + banca
+│   │   │   ├── applications.py      # acompanhamento de candidaturas
 │   │   │   └── settings.py          # /settings (status SMTP + scheduler)
 │   │   ├── models/                  # job.py (Job, JobFilter, SavedFilter, enums) + course.py + profile.py
 │   │   ├── scrapers/                # arbeitnow, infojobs, remotive,
@@ -416,6 +442,7 @@ JobFinder/
 │   │       ├── linkedin_analysis.py # termos do mercado, LinkedIn x CV, textos sugeridos
 │   │       ├── resume_builder.py    # currículo → HTML/PDF/Word + teste de leitura
 │   │       ├── resume_review.py     # banca de sete avaliadores
+│   │       ├── application_service.py # candidaturas, follow-ups, números
 │   │       ├── job_details.py       # descrição completa da página da vaga
 │   │       ├── matcher.py           # word-boundary, aliases, accent-insensitive
 │   │       ├── scrape_service.py    # orquestra scrapers
@@ -443,6 +470,7 @@ JobFinder/
 │   │       ├── LinkedInPage.tsx     # analisador do LinkedIn
 │   │       ├── ResumePage.tsx       # currículo base + lista de bancas
 │   │       ├── ReviewPage.tsx       # uma banca
+│   │       ├── ApplicationsPage.tsx # quadro de candidaturas
 │   │       ├── ProfilePage.tsx      # perfil do candidato + importações
 │   │       ├── FiltersPage.tsx      # filtros salvos + ações
 │   │       └── SettingsPage.tsx     # SMTP + scheduler

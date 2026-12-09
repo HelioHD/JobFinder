@@ -4,7 +4,7 @@
 
 Personal job search site that pulls listings from several sources (Vagas.com, InfoJobs, Indeed Brasil, Trampos.co, public LinkedIn, We Work Remotely, Remotive, Arbeitnow) with fully customizable filters (job type, on-site / remote Brazil / remote worldwide, keywords, salary, seniority, **specific neighborhood/region**...) and emails the chosen listings.
 
-> **Current status**: stages 1–13 done. **9 registered sources** (8 active + Google Jobs as a manual toggle), saved filters, automatic email alerts (Gmail SMTP), SQLite database, cross-source deduplication, a candidate profile imported from LinkedIn or a PDF CV, jobs ranked against that profile by a local AI, a LinkedIn profile analyzer, and an ATS-friendly resume generator (PDF + Word) with a seven-reviewer panel per job.
+> **Current status**: stages 1–14 done. **9 registered sources** (8 active + Google Jobs as a manual toggle), saved filters, automatic email alerts (Gmail SMTP), SQLite database, cross-source deduplication, a candidate profile imported from LinkedIn or a PDF CV, jobs ranked against that profile by a local AI, a LinkedIn profile analyzer, and an ATS-friendly resume generator (PDF + Word) with a seven-reviewer panel per job, and an application tracker.
 
 ## Roadmap
 
@@ -21,7 +21,7 @@ Personal job search site that pulls listings from several sources (Vagas.com, In
 - [x] **Stage 11** — Job scoring with local AI (Ollama)
 - [x] **Stage 12** — LinkedIn profile analyzer (profile vs stored jobs, suggested copy, consistency with the CV)
 - [x] **Stage 13** — Resume panel (seven reviewers per job) + ATS-friendly resume generator (PDF + Word)
-- [ ] **Stage 14** — Application tracker
+- [x] **Stage 14** — Application tracker
 - [ ] **Stage 15** — Email applications through an approval queue
 - [ ] **Stage 16** — Reliable scraping (health panel, tests, Gupy)
 - [ ] **Stage 17** — UX (daily dashboard, CSV export, daily digest)
@@ -179,6 +179,26 @@ Guardrails, each added after a test run showed the problem:
 - When the job still blocks the resume after the rewrite, the page says plainly
   that the missing items are skills, and rewording doesn't fix that.
 
+## Application tracker (stage 14)
+
+The **Applications** tab (`/applications`) is a board with five columns: Saved,
+Applied, In process (interview, test), Offer, Closed (hired, rejected,
+withdrew).
+
+- Every job card in the app has **Save** and **Applied** buttons; once tracked,
+  the card shows the current status instead. Jobs from outside the app (a
+  referral, Gupy, a company site) are added by hand.
+- Each application keeps the job's data at the time (so it survives the job
+  leaving the database), a status history with notes, next step and date,
+  contact, salary and notes.
+- **"Applied with this version"** on a panel page (stage 13) links the
+  application to the resume that was sent; the card gets a shortcut back to it.
+- **Asks for action** when the next step's date arrives, or after 7 days in
+  "Applied" with no answer and no next step set (time to follow up).
+- Stats: active, sent this week, asking for action, and response rate (the share
+  of sent applications that reached interview, test, offer or rejection; shown
+  from 5 sent on, since fewer than that means nothing).
+
 ## Look and feel
 
 The UI follows the **Delfino UI** base shared by the author's projects:
@@ -334,6 +354,11 @@ API at `http://127.0.0.1:8765` (docs at `/docs`). App at `http://localhost:5173`
 | PUT  | `/reviews/{id}/resume` | Save edits to the new version |
 | GET  | `/reviews/{id}/prompt` | The original prompt filled with CV and job |
 | DELETE | `/reviews/{id}` | Delete a panel run |
+| GET  | `/applications` | Tracked applications, with follow-up flags |
+| GET  | `/applications/stats` | Counts per status, sent this week, follow-ups due, response rate |
+| POST | `/applications` | Track a job (`{jobId, status}`) or a manual entry (`{jobTitle, company, url}`); returns the existing one for a tracked job |
+| PATCH | `/applications/{id}` | Change status (with note), next step, contact, notes, linked resume |
+| DELETE | `/applications/{id}` | Stop tracking |
 
 ## Email setup (Gmail SMTP)
 
@@ -396,6 +421,7 @@ JobFinder/
 │   │   │   ├── scores.py            # ranking + AI scoring
 │   │   │   ├── linkedin.py          # LinkedIn analyzer
 │   │   │   ├── resume.py            # resume files + seven-reviewer panel
+│   │   │   ├── applications.py      # application tracker
 │   │   │   └── settings.py          # /settings (SMTP + scheduler status)
 │   │   ├── models/                  # job.py (Job, JobFilter, SavedFilter, enums) + course.py + profile.py
 │   │   ├── scrapers/                # arbeitnow, infojobs, remotive,
@@ -414,6 +440,7 @@ JobFinder/
 │   │       ├── linkedin_analysis.py # market terms, LinkedIn x CV, suggested texts
 │   │       ├── resume_builder.py    # resume → HTML/PDF/Word + read-back check
 │   │       ├── resume_review.py     # seven-reviewer panel
+│   │       ├── application_service.py # tracker, follow-ups, stats
 │   │       ├── job_details.py       # full description from the job page
 │   │       ├── matcher.py           # word boundaries, aliases, accent-insensitive
 │   │       ├── scrape_service.py    # orchestrates scrapers
@@ -441,6 +468,7 @@ JobFinder/
 │   │       ├── LinkedInPage.tsx     # LinkedIn analyzer
 │   │       ├── ResumePage.tsx       # base resume + panel list
 │   │       ├── ReviewPage.tsx       # one panel run
+│   │       ├── ApplicationsPage.tsx # application board
 │   │       ├── ProfilePage.tsx      # candidate profile + imports
 │   │       ├── FiltersPage.tsx      # saved filters + actions
 │   │       └── SettingsPage.tsx     # SMTP + scheduler

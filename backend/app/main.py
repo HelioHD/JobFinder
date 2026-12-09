@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.applications import router as applicationsRouter
 from app.api.courses import router as coursesRouter
 from app.api.filters import router as filtersRouter
 from app.api.jobs import router as jobsRouter
@@ -38,7 +39,7 @@ async def lifespan(_: FastAPI):  # noqa: ANN201
 app = FastAPI(
     title="JobFinder API",
     description="Busca de vagas multi-fonte com filtros customizáveis e alertas por e-mail.",
-    version="0.13.0",
+    version="0.14.0",
     lifespan=lifespan,
 )
 
@@ -70,3 +71,4 @@ app.include_router(profileRouter)
 app.include_router(scoresRouter)
 app.include_router(linkedinRouter)
 app.include_router(resumeRouter)
+app.include_router(applicationsRouter)

@@ -10,23 +10,28 @@ import { LinkedInPage } from './pages/LinkedInPage'
 import { ResumePage } from './pages/ResumePage'
 import { ReviewPage } from './pages/ReviewPage'
 import { MatchesPage } from './pages/MatchesPage'
+import { ApplicationsPage } from './pages/ApplicationsPage'
+import { ApplicationsProvider } from './state/ApplicationsContext'
 
 function App() {
   return (
-    <Layout>
-      <Routes>
-        <Route path="/" element={<SearchPage />} />
-        <Route path="/matches" element={<MatchesPage />} />
-        <Route path="/jobs" element={<JobsPage />} />
-        <Route path="/saved" element={<FiltersPage />} />
-        <Route path="/profile" element={<ProfilePage />} />
-        <Route path="/linkedin" element={<LinkedInPage />} />
-        <Route path="/resume" element={<ResumePage />} />
-        <Route path="/resume/review/:reviewId" element={<ReviewPage />} />
-        <Route path="/learn" element={<LearnFinderPage />} />
-        <Route path="/settings" element={<SettingsPage />} />
-      </Routes>
-    </Layout>
+    <ApplicationsProvider>
+      <Layout>
+        <Routes>
+          <Route path="/" element={<SearchPage />} />
+          <Route path="/matches" element={<MatchesPage />} />
+          <Route path="/applications" element={<ApplicationsPage />} />
+          <Route path="/jobs" element={<JobsPage />} />
+          <Route path="/saved" element={<FiltersPage />} />
+          <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/linkedin" element={<LinkedInPage />} />
+          <Route path="/resume" element={<ResumePage />} />
+          <Route path="/resume/review/:reviewId" element={<ReviewPage />} />
+          <Route path="/learn" element={<LearnFinderPage />} />
+          <Route path="/settings" element={<SettingsPage />} />
+        </Routes>
+      </Layout>
+    </ApplicationsProvider>
   )
 }
 

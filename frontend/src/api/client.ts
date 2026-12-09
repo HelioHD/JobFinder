@@ -17,6 +17,7 @@ import type {
   CoursesListResponse,
 } from './courseTypes'
 import type { CandidateProfile, ProfileImportResult } from './profileTypes'
+import type { Application, ApplicationCreate, ApplicationStats, ApplicationUpdate } from './applicationTypes'
 import type { LinkedInAnalysis, LinkedInSuggestions } from './linkedinTypes'
 import type {
   ReadabilityCheck,
@@ -198,4 +199,14 @@ export const resumeApi = {
     request<ResumeReview>(`/reviews/${id}/resume`, { method: 'PUT', body: JSON.stringify(resume) }),
   prompt: (id: string) => request<{ prompt: string }>(`/reviews/${id}/prompt`),
   deleteReview: (id: string) => request<{ deleted: string }>(`/reviews/${id}`, { method: 'DELETE' }),
+}
+
+export const applicationApi = {
+  list: () => request<Application[]>('/applications'),
+  stats: () => request<ApplicationStats>('/applications/stats'),
+  create: (payload: ApplicationCreate) =>
+    request<Application>('/applications', { method: 'POST', body: JSON.stringify(payload) }),
+  update: (id: string, change: ApplicationUpdate) =>
+    request<Application>(`/applications/${id}`, { method: 'PATCH', body: JSON.stringify(change) }),
+  remove: (id: string) => request<{ deleted: string }>(`/applications/${id}`, { method: 'DELETE' }),
 }

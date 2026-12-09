@@ -76,6 +76,16 @@ MIGRATIONS: list[str] = [
     );
     CREATE INDEX resumeReviewsCreated ON resumeReviews (createdAt DESC);
     """,
+    """
+    CREATE TABLE applications (
+        id TEXT PRIMARY KEY,
+        jobId TEXT UNIQUE,
+        status TEXT NOT NULL,
+        updatedAt TEXT NOT NULL,
+        data TEXT NOT NULL
+    );
+    CREATE INDEX applicationsUpdated ON applications (updatedAt DESC);
+    """,
 ]
 
 lock = threading.RLock()

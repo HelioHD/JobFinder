@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { AlertTriangle, ArrowLeft, Check, Copy, Info, Save, X } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, Check, ClipboardCheck, Copy, Info, Save, Send, X } from 'lucide-react'
 import { ApiError, resumeApi } from '../api/client'
 import type { AtsResult, KeywordCheck, ManagerResult, ResumeDocument, ResumeReview } from '../api/resumeTypes'
 import { STEP_LABELS } from '../api/resumeTypes'
@@ -9,6 +9,8 @@ import { ResumeEditor } from '../components/resume/ResumeEditor'
 import { ResumePreview, countPlaceholders } from '../components/resume/ResumePreview'
 import { Button } from '../components/ui/Button'
 import { Card, CardBody, CardHeader } from '../components/ui/Card'
+import { STATUS_LABELS } from '../api/applicationTypes'
+import { useApplications } from '../state/ApplicationsContext'
 
 const KEYWORD_LABELS: Record<KeywordCheck['status'], string> = {
   has: 'Tem',
@@ -123,6 +125,8 @@ export function ReviewPage() {
   const [copied, setCopied] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const poller = useRef<number | null>(null)
+  const { applications, track } = useApplications()
+  const [tracking, setTracking] = useState(false)
 
   const load = useCallback(async () => {
     try {
@@ -164,6 +168,25 @@ export function ReviewPage() {
     }
   }
 
+  const linkedApplication = applications.find(
+    (item) => item.reviewId === reviewId || (review?.jobId && item.jobId === review.jobId),
+  )
+
+  const markApplied = async () => {
+    if (!review) return
+    setTracking(true)
+    try {
+      if (draft) await resumeApi.saveRewritten(reviewId, draft)
+      await track(
+        review.jobId
+          ? { jobId: review.jobId, status: 'applied', reviewId }
+          : { jobTitle: review.jobTitle || 'Vaga colada', company: review.company, status: 'applied', reviewId },
+      )
+    } finally {
+      setTracking(false)
+    }
+  }
+
   const running = review && review.step !== 'done' && review.step !== 'failed'
   const stillMissing = review?.atsAfter?.keywords.filter((keyword) => keyword.status === 'missing') ?? []
   const placeholders = draft ? countPlaceholders(draft) : 0
@@ -173,7 +196,7 @@ export function ReviewPage() {
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <Link to="/resume" className="inline-flex items-center gap-1 font-mono text-xs uppercase tracking-[0.12em] text-accent">
-            <ArrowLeft size={13} /> 07 · Currículo
+            <ArrowLeft size={13} /> 08 · Currículo
           </Link>
           <h1 className="mt-2 text-[30px] font-semibold leading-tight tracking-[-0.03em] text-ink">
             Banca: {review?.jobTitle || 'vaga colada'}
@@ -321,9 +344,23 @@ export function ReviewPage() {
                 Rascunho da IA local, só com fatos do seu currículo. Revise, complete os campos em amarelo e baixe.
               </p>
             </div>
-            <Button variant="secondary" onClick={save} loading={saving} leftIcon={<Save size={16} />}>
-              {savedAt ? `Salvo ${savedAt}` : 'Salvar edição'}
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="secondary" onClick={save} loading={saving} leftIcon={<Save size={16} />}>
+                {savedAt ? `Salvo ${savedAt}` : 'Salvar edição'}
+              </Button>
+              {linkedApplication && linkedApplication.reviewId === reviewId ? (
+                <Link
+                  to="/applications"
+                  className="inline-flex h-10 items-center gap-2 rounded-full border border-accent/40 bg-brand-soft px-4 text-sm font-medium text-accent"
+                >
+                  <ClipboardCheck size={16} /> {STATUS_LABELS[linkedApplication.status]} com esta versão
+                </Link>
+              ) : (
+                <Button onClick={markApplied} loading={tracking} leftIcon={<Send size={16} />}>
+                  Candidatei com esta versão
+                </Button>
+              )}
+            </div>
           </CardHeader>
           <CardBody className="flex flex-col gap-5">
             {placeholders > 0 && (

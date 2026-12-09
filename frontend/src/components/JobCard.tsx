@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Building2, MapPin, ExternalLink, Mail, Globe, Clock } from 'lucide-react'
 import { JOB_TYPE_LABELS, SOURCE_LABELS, type Job } from '../api/types'
 import { Badge } from './ui/Badge'
+import { TrackButton } from './TrackButton'
 import { Button } from './ui/Button'
 
 interface Props {
@@ -122,6 +123,7 @@ export function JobCard({ job, onSendEmail, aside, actions, children }: Props) {
             Enviar por e-mail
           </Button>
         )}
+        <TrackButton job={job} />
         {actions}
         {job.alsoOn.length > 0 && (
           <span className="ml-auto flex flex-wrap items-center gap-2 font-mono text-[11.5px] text-muted">
