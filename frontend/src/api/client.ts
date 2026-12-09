@@ -17,6 +17,7 @@ import type {
   CoursesListResponse,
 } from './courseTypes'
 import type { CandidateProfile, ProfileImportResult } from './profileTypes'
+import type { LinkedInAnalysis, LinkedInSuggestions } from './linkedinTypes'
 import type { RankedJob, RankedJobsResponse, ScoringStatus } from './scoreTypes'
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api'
@@ -152,3 +153,9 @@ export const scoreApi = {
 }
 
 export { ApiError }
+
+export const linkedinApi = {
+  analysis: () => request<LinkedInAnalysis>('/linkedin/analysis'),
+  suggestions: () => request<LinkedInSuggestions | null>('/linkedin/suggestions'),
+  generate: () => request<LinkedInSuggestions>('/linkedin/suggestions', { method: 'POST' }),
+}

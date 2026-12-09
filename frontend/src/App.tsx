@@ -6,6 +6,7 @@ import { FiltersPage } from './pages/FiltersPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { LearnFinderPage } from './pages/LearnFinderPage'
 import { ProfilePage } from './pages/ProfilePage'
+import { LinkedInPage } from './pages/LinkedInPage'
 import { MatchesPage } from './pages/MatchesPage'
 
 function App() {
@@ -17,6 +18,7 @@ function App() {
         <Route path="/jobs" element={<JobsPage />} />
         <Route path="/saved" element={<FiltersPage />} />
         <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/linkedin" element={<LinkedInPage />} />
         <Route path="/learn" element={<LearnFinderPage />} />
         <Route path="/settings" element={<SettingsPage />} />
       </Routes>

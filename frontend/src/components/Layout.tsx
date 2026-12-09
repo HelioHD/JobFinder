@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { NavLink } from 'react-router-dom'
-import { Search, Briefcase, Bookmark, Settings, GraduationCap, UserRound, Moon, Sun, Sparkles } from 'lucide-react'
+import { Search, Briefcase, Bookmark, Settings, GraduationCap, UserRound, Moon, Sun, Sparkles, ScanSearch } from 'lucide-react'
 import { cn } from '../lib/cn'
 
 const NAV = [
@@ -9,6 +9,7 @@ const NAV = [
   { to: '/jobs', label: 'Vagas coletadas', icon: Briefcase, end: false },
   { to: '/saved', label: 'Filtros salvos', icon: Bookmark, end: false },
   { to: '/profile', label: 'Meu perfil', icon: UserRound, end: false },
+  { to: '/linkedin', label: 'Análise LinkedIn', icon: ScanSearch, end: false },
   { to: '/learn', label: 'LearnFinder', icon: GraduationCap, end: false },
   { to: '/settings', label: 'Configurações', icon: Settings, end: false },
 ]
@@ -39,7 +40,7 @@ export function Layout({ children }: { children: ReactNode }) {
             JobFinder<span className="text-accent">_</span>
           </p>
           <p className="mt-2 font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted">
-            v0.11 · 9 fontes
+            v0.12 · 9 fontes
           </p>
         </div>
 

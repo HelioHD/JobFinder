@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from typing import Callable, Iterable, Optional
+from typing import Callable, Iterable, Optional, TypeVar
+
+from pydantic import BaseModel
 
 from app.models.course import Course
 from app.models.job import Job, JobListing, SavedFilter, utcNow
@@ -163,3 +165,19 @@ def saveProfile(profile: CandidateProfile) -> CandidateProfile:
             (toJson(profile),),
         )
     return profile
+
+
+InsightT = TypeVar("InsightT", bound=BaseModel)
+
+
+def loadInsight(key: str, model: type[InsightT]) -> Optional[InsightT]:
+    rows = query("SELECT data FROM insights WHERE key = ?", (key,))
+    return model.model_validate_json(rows[0]["data"]) if rows else None
+
+
+def saveInsight(key: str, value: BaseModel) -> None:
+    with transaction() as conn:
+        conn.execute(
+            "INSERT INTO insights (key, data) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET data = excluded.data",
+            (key, toJson(value)),
+        )

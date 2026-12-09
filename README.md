@@ -4,7 +4,7 @@
 
 Personal job search site that pulls listings from several sources (Vagas.com, InfoJobs, Indeed Brasil, Trampos.co, public LinkedIn, We Work Remotely, Remotive, Arbeitnow) with fully customizable filters (job type, on-site / remote Brazil / remote worldwide, keywords, salary, seniority, **specific neighborhood/region**...) and emails the chosen listings.
 
-> **Current status**: stages 1–11 done. **9 registered sources** (8 active + Google Jobs as a manual toggle), saved filters, automatic email alerts (Gmail SMTP), SQLite database, cross-source deduplication a candidate profile imported from LinkedIn or a PDF CV, and jobs ranked against that profile by a local AI.
+> **Current status**: stages 1–12 done. **9 registered sources** (8 active + Google Jobs as a manual toggle), saved filters, automatic email alerts (Gmail SMTP), SQLite database, cross-source deduplication, a candidate profile imported from LinkedIn or a PDF CV, jobs ranked against that profile by a local AI, and a LinkedIn profile analyzer.
 
 ## Roadmap
 
@@ -19,7 +19,7 @@ Personal job search site that pulls listings from several sources (Vagas.com, In
 - [x] **Stage 9** — Foundation: camelCase codebase, **SQLite** instead of JSON files (automatic migration), **cross-source deduplication**, LinkedIn geoId fix
 - [x] **Stage 10** — Candidate profile + CV/LinkedIn import (PDF or export ZIP) + Delfino UI
 - [x] **Stage 11** — Job scoring with local AI (Ollama)
-- [ ] **Stage 12** — LinkedIn profile analyzer (profile vs stored jobs, suggested copy, consistency with the CV)
+- [x] **Stage 12** — LinkedIn profile analyzer (profile vs stored jobs, suggested copy, consistency with the CV)
 - [ ] **Stage 13** — Application tracker
 - [ ] **Stage 14** — Email applications through an approval queue
 - [ ] **Stage 15** — Reliable scraping (health panel, tests, Gupy)
@@ -95,6 +95,37 @@ Lessons that shaped it:
   "Re-assess").
 - **Age filter**, 30 days by default: there is no point ranking a 7-month-old
   posting.
+
+## LinkedIn analyzer (stage 12)
+
+The **LinkedIn analysis** tab (`/linkedin`) answers three questions:
+
+1. **What does the market ask for?** Terms (languages, frameworks, cloud,
+   practices, plus your own skills) counted across the stored jobs most similar
+   to what you look for (up to 60 with score ≥ 40, minus those the AI judged
+   unrelated), each marked as present or not on your LinkedIn and on your CV.
+   Plain counting, no AI (`app/services/linkedin_analysis.py`).
+2. **Do LinkedIn and the CV agree?** Each import keeps a copy of what came from
+   that source (`insights` table, migration 4), so the two can be compared
+   after the profile is merged: jobs in one and not the other, different titles
+   or dates for the same company, schools and skills missing on LinkedIn. A PDF
+   made with LinkedIn's "Save to PDF" is recognized and counted as LinkedIn,
+   not as the CV.
+3. **What should I write?** The local model drafts a headline, an About section
+   and bullets for each experience, from your data and the market terms.
+
+Lessons that shaped it:
+
+- **The model embellishes.** The first draft gave the candidate "CI/CD",
+  "agile teams" and Python scripts that were nowhere in the data. The prompt
+  now asks for one bullet per fact, and the code drops any sentence or bullet
+  that names a known skill the candidate's data never mentions (the UI lists
+  what was removed). The model still adds the odd vague phrase, so the page
+  says it is a draft to review.
+- **The model can't do date arithmetic.** Durations and total experience are
+  computed in code and handed to the model as given.
+- **Skills to add are computed, not generated**: skills the candidate has (CV or
+  app profile) that are missing from the LinkedIn skill list.
 
 ## Look and feel
 
@@ -238,6 +269,9 @@ API at `http://127.0.0.1:8765` (docs at `/docs`). App at `http://localhost:5173`
 | POST | `/scores/run` | Start background AI scoring of the best N (`{limit, maxAgeDays}`) |
 | GET  | `/scores/status` | Progress of the background scoring |
 | POST | `/scores/{jobId}/rescore` | Re-fetch the description and re-assess one job |
+| GET  | `/linkedin/analysis` | Market terms vs LinkedIn/CV and LinkedIn x CV differences |
+| GET  | `/linkedin/suggestions` | Last generated texts (or `null`) |
+| POST | `/linkedin/suggestions` | Generate headline, About and experience texts with the local model |
 
 ## Email setup (Gmail SMTP)
 
@@ -298,6 +332,7 @@ JobFinder/
 │   │   │   ├── courses.py           # LearnFinder
 │   │   │   ├── profile.py           # candidate profile + imports
 │   │   │   ├── scores.py            # ranking + AI scoring
+│   │   │   ├── linkedin.py          # LinkedIn analyzer
 │   │   │   └── settings.py          # /settings (SMTP + scheduler status)
 │   │   ├── models/                  # job.py (Job, JobFilter, SavedFilter, enums) + course.py + profile.py
 │   │   ├── scrapers/                # arbeitnow, infojobs, remotive,
@@ -313,6 +348,7 @@ JobFinder/
 │   │       ├── ollama_client.py     # structured JSON from the local model
 │   │       ├── quick_score.py       # AI-free estimate per job
 │   │       ├── scoring_service.py   # AI assessment queue + ranking
+│   │       ├── linkedin_analysis.py # market terms, LinkedIn x CV, suggested texts
 │   │       ├── job_details.py       # full description from the job page
 │   │       ├── matcher.py           # word boundaries, aliases, accent-insensitive
 │   │       ├── scrape_service.py    # orchestrates scrapers
@@ -337,6 +373,7 @@ JobFinder/
 │   │       ├── SearchPage.tsx       # live search + save as alert
 │   │       ├── JobsPage.tsx         # stored jobs
 │   │       ├── MatchesPage.tsx      # jobs ranked for you
+│   │       ├── LinkedInPage.tsx     # LinkedIn analyzer
 │   │       ├── ProfilePage.tsx      # candidate profile + imports
 │   │       ├── FiltersPage.tsx      # saved filters + actions
 │   │       └── SettingsPage.tsx     # SMTP + scheduler

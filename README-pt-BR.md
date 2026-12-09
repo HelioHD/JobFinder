@@ -4,7 +4,7 @@
 
 Site pessoal pra buscar vagas em várias fontes (Vagas.com, InfoJobs, Indeed Brasil, Trampos.co, LinkedIn público, We Work Remotely, Remotive, Arbeitnow) com filtros totalmente personalizáveis (tipo de vaga, presencial / remoto BR / remoto mundo, palavras-chave, salário, senioridade, **bairro/região específica**...) e envio das vagas escolhidas por e-mail.
 
-> **Status atual**: Etapas 1–11 concluídas. **9 fontes registradas** (8 ativas + Google Jobs como toggle manual), filtros salvos, alertas automáticos por e-mail (Gmail SMTP), banco SQLite, deduplicação entre fontes perfil do candidato importado do LinkedIn ou de um currículo em PDF, e vagas ranqueadas contra esse perfil por IA local.
+> **Status atual**: Etapas 1–12 concluídas. **9 fontes registradas** (8 ativas + Google Jobs como toggle manual), filtros salvos, alertas automáticos por e-mail (Gmail SMTP), banco SQLite, deduplicação entre fontes, perfil do candidato importado do LinkedIn ou de um currículo em PDF, vagas ranqueadas contra esse perfil por IA local e analisador do perfil do LinkedIn.
 
 ## Roadmap por etapas
 
@@ -19,7 +19,7 @@ Site pessoal pra buscar vagas em várias fontes (Vagas.com, InfoJobs, Indeed Bra
 - [x] **Etapa 9** — Base: código em camelCase, **SQLite** no lugar dos JSON (migração automática), **deduplicação entre fontes**, correção dos geoIds do LinkedIn
 - [x] **Etapa 10** — Perfil do candidato + importação de CV/LinkedIn (PDF ou ZIP de exportação) + Delfino UI
 - [x] **Etapa 11** — Pontuação das vagas com IA local (Ollama)
-- [ ] **Etapa 12** — Analisador do perfil do LinkedIn (perfil x vagas do banco, texto sugerido, consistência com o CV)
+- [x] **Etapa 12** — Analisador do perfil do LinkedIn (perfil x vagas do banco, texto sugerido, consistência com o CV)
 - [ ] **Etapa 13** — Tracker de candidaturas
 - [ ] **Etapa 14** — Envio por e-mail com fila de aprovação
 - [ ] **Etapa 15** — Scraping confiável (painel de saúde, testes, Gupy)
@@ -95,6 +95,37 @@ Lições que moldaram o desenho:
   marca as vagas cuja descrição não pôde ser buscada (a tela avisa e oferece
   "Reavaliar").
 - **Filtro de idade**, 30 dias por padrão: não faz sentido ranquear vaga de 7 meses.
+
+## Analisador do LinkedIn (etapa 12)
+
+A aba **Análise LinkedIn** (`/linkedin`) responde três perguntas:
+
+1. **O que o mercado pede?** Termos (linguagens, frameworks, nuvem, práticas e
+   as suas próprias competências) contados nas vagas do banco mais parecidas com
+   o que você procura (até 60 com nota ≥ 40, tirando as que a IA julgou sem
+   relação), cada um marcado como presente ou não no seu LinkedIn e no seu
+   currículo. Contagem simples, sem IA (`app/services/linkedin_analysis.py`).
+2. **LinkedIn e currículo batem?** Cada importação guarda uma cópia do que veio
+   daquela fonte (tabela `insights`, migração 4), então dá pra comparar as duas
+   mesmo depois de juntar no perfil: experiência num e não no outro, cargo ou
+   datas diferentes na mesma empresa, formação e competências que faltam no
+   LinkedIn. Um PDF gerado pelo "Salvar como PDF" do LinkedIn é reconhecido e
+   conta como LinkedIn, não como currículo.
+3. **O que eu escrevo?** O modelo local rascunha título, "Sobre" e tópicos de
+   cada experiência, a partir dos seus dados e dos termos do mercado.
+
+Lições que moldaram o desenho:
+
+- **O modelo enfeita.** O primeiro rascunho deu ao candidato "CI/CD", "times
+  ágeis" e scripts em Python que não estavam nos dados. O prompt agora pede um
+  tópico por fato, e o código descarta qualquer frase ou tópico que cite uma
+  competência conhecida que não aparece nos dados do candidato (a tela mostra o
+  que foi tirado). O modelo ainda solta uma ou outra frase vaga, por isso a
+  tela avisa que é rascunho pra revisar.
+- **O modelo erra conta de datas.** Duração de cada experiência e tempo total
+  são calculados no código e entregues prontos.
+- **Competências pra adicionar são calculadas, não geradas**: as que o
+  candidato tem (currículo ou perfil do app) e faltam na lista do LinkedIn.
 
 ## Visual
 
@@ -238,6 +269,9 @@ API em `http://127.0.0.1:8765` (docs em `/docs`). App em `http://localhost:5173`
 | POST | `/scores/run` | Inicia a avaliação com IA das N melhores em segundo plano (`{limit, maxAgeDays}`) |
 | GET  | `/scores/status` | Progresso da avaliação em segundo plano |
 | POST | `/scores/{jobId}/rescore` | Busca a descrição de novo e reavalia uma vaga |
+| GET  | `/linkedin/analysis` | Termos do mercado x LinkedIn/currículo e diferenças LinkedIn x currículo |
+| GET  | `/linkedin/suggestions` | Últimos textos gerados (ou `null`) |
+| POST | `/linkedin/suggestions` | Gera título, "Sobre" e textos das experiências com o modelo local |
 
 ## Configurando e-mail (Gmail SMTP)
 
@@ -298,6 +332,7 @@ JobFinder/
 │   │   │   ├── courses.py           # LearnFinder
 │   │   │   ├── profile.py           # perfil do candidato + importações
 │   │   │   ├── scores.py            # ranking + pontuação com IA
+│   │   │   ├── linkedin.py          # analisador do LinkedIn
 │   │   │   └── settings.py          # /settings (status SMTP + scheduler)
 │   │   ├── models/                  # job.py (Job, JobFilter, SavedFilter, enums) + course.py + profile.py
 │   │   ├── scrapers/                # arbeitnow, infojobs, remotive,
@@ -313,6 +348,7 @@ JobFinder/
 │   │       ├── ollama_client.py     # JSON estruturado do modelo local
 │   │       ├── quick_score.py       # estimativa sem IA por vaga
 │   │       ├── scoring_service.py   # fila de avaliação da IA + ranking
+│   │       ├── linkedin_analysis.py # termos do mercado, LinkedIn x CV, textos sugeridos
 │   │       ├── job_details.py       # descrição completa da página da vaga
 │   │       ├── matcher.py           # word-boundary, aliases, accent-insensitive
 │   │       ├── scrape_service.py    # orquestra scrapers
@@ -337,6 +373,7 @@ JobFinder/
 │   │       ├── SearchPage.tsx       # busca ao vivo + salvar como alerta
 │   │       ├── JobsPage.tsx         # vagas persistidas
 │   │       ├── MatchesPage.tsx      # vagas ranqueadas pra você
+│   │       ├── LinkedInPage.tsx     # analisador do LinkedIn
 │   │       ├── ProfilePage.tsx      # perfil do candidato + importações
 │   │       ├── FiltersPage.tsx      # filtros salvos + ações
 │   │       └── SettingsPage.tsx     # SMTP + scheduler

@@ -61,6 +61,12 @@ MIGRATIONS: list[str] = [
     );
     CREATE INDEX jobScoresRank ON jobScores (profileHash, finalScore DESC);
     """,
+    """
+    CREATE TABLE insights (
+        key TEXT PRIMARY KEY,
+        data TEXT NOT NULL
+    );
+    """,
 ]
 
 lock = threading.RLock()
