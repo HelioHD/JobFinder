@@ -48,7 +48,7 @@ export function FilterForm({ value, onChange, onSubmit, loading, sources }: Prop
     onChange({ ...value, [key]: v })
 
   const needsRegion =
-    value.location_mode === 'on_site_region' || value.location_mode === 'hybrid_region'
+    value.locationMode === 'on_site_region' || value.locationMode === 'hybrid_region'
 
   return (
     <Card>
@@ -85,8 +85,8 @@ export function FilterForm({ value, onChange, onSubmit, loading, sources }: Prop
             hint="Vagas com esses termos serão descartadas."
           >
             <TagInput
-              value={value.exclude_keywords}
-              onChange={(v) => set('exclude_keywords', v)}
+              value={value.excludeKeywords}
+              onChange={(v) => set('excludeKeywords', v)}
               placeholder="ex.: senior, php"
             />
           </Field>
@@ -96,8 +96,8 @@ export function FilterForm({ value, onChange, onSubmit, loading, sources }: Prop
           <div className="grid gap-4 md:grid-cols-2 rounded-lg border border-zinc-800/60 bg-zinc-900/40 p-3">
             <Field label="Como combinar palavras-chave">
               <Select
-                value={value.keyword_match}
-                onChange={(e) => set('keyword_match', e.target.value as KeywordMatch)}
+                value={value.keywordMatch}
+                onChange={(e) => set('keywordMatch', e.target.value as KeywordMatch)}
               >
                 {(Object.keys(KEYWORD_MATCH_LABELS) as KeywordMatch[]).map((k) => (
                   <option key={k} value={k}>
@@ -108,8 +108,8 @@ export function FilterForm({ value, onChange, onSubmit, loading, sources }: Prop
             </Field>
             <Field label="Onde procurar">
               <Select
-                value={value.keyword_scope}
-                onChange={(e) => set('keyword_scope', e.target.value as KeywordScope)}
+                value={value.keywordScope}
+                onChange={(e) => set('keywordScope', e.target.value as KeywordScope)}
               >
                 {(Object.keys(KEYWORD_SCOPE_LABELS) as KeywordScope[]).map((k) => (
                   <option key={k} value={k}>
@@ -124,8 +124,8 @@ export function FilterForm({ value, onChange, onSubmit, loading, sources }: Prop
         <Field label="Tipo de contrato" hint="Vazio = qualquer tipo">
           <CheckboxGroup
             options={JOB_TYPE_OPTIONS}
-            selected={value.job_types}
-            onChange={(v) => set('job_types', v)}
+            selected={value.jobTypes}
+            onChange={(v) => set('jobTypes', v)}
             columns={3}
           />
         </Field>
@@ -133,8 +133,8 @@ export function FilterForm({ value, onChange, onSubmit, loading, sources }: Prop
         <div className="grid gap-4 md:grid-cols-2">
           <Field label="Localização">
             <Select
-              value={value.location_mode}
-              onChange={(e) => set('location_mode', e.target.value as LocationMode)}
+              value={value.locationMode}
+              onChange={(e) => set('locationMode', e.target.value as LocationMode)}
             >
               {LOCATION_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -169,18 +169,18 @@ export function FilterForm({ value, onChange, onSubmit, loading, sources }: Prop
               type="number"
               min={0}
               step={500}
-              value={value.min_salary ?? ''}
+              value={value.minSalary ?? ''}
               onChange={(e) =>
-                set('min_salary', e.target.value ? Number(e.target.value) : null)
+                set('minSalary', e.target.value ? Number(e.target.value) : null)
               }
               placeholder="ex.: 5000"
             />
           </Field>
           <Field label="Postada nos últimos">
             <Select
-              value={value.posted_within_days ?? ''}
+              value={value.postedWithinDays ?? ''}
               onChange={(e) =>
-                set('posted_within_days', e.target.value ? Number(e.target.value) : null)
+                set('postedWithinDays', e.target.value ? Number(e.target.value) : null)
               }
             >
               <option value="">Qualquer data</option>

@@ -1,4 +1,3 @@
-"""Entrypoint da API FastAPI do JobFinder."""
 from __future__ import annotations
 
 import logging
@@ -7,23 +6,23 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.courses import router as courses_router
-from app.api.filters import router as filters_router
-from app.api.jobs import router as jobs_router
-from app.api.settings import router as settings_router
-from app.bootstrap import init as init_app
-from app.config import get_settings
+from app.api.courses import router as coursesRouter
+from app.api.filters import router as filtersRouter
+from app.api.jobs import router as jobsRouter
+from app.api.settings import router as settingsRouter
+from app.bootstrap import init
+from app.config import getSettings
 from app.scrapers.base import registry
 from app.services import scheduler
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
 
-settings = get_settings()
-init_app()
+settings = getSettings()
+init()
 
 
 @asynccontextmanager
-async def lifespan(_: FastAPI):
+async def lifespan(_: FastAPI):  # noqa: ANN201
     scheduler.start()
     try:
         yield
@@ -34,13 +33,13 @@ async def lifespan(_: FastAPI):
 app = FastAPI(
     title="JobFinder API",
     description="Busca de vagas multi-fonte com filtros customizáveis e alertas por e-mail.",
-    version="0.5.0",
+    version="0.9.0",
     lifespan=lifespan,
 )
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.cors_origins,
+    allow_origins=settings.corsOrigins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -52,13 +51,13 @@ async def health() -> dict:
     return {
         "status": "ok",
         "version": app.version,
-        "email_configured": settings.email_configured,
-        "scheduler_running": scheduler.get_scheduler().running,
-        "registered_sources": [s.id.value for s in registry.info_list()],
+        "emailConfigured": settings.emailConfigured,
+        "schedulerRunning": scheduler.scheduler.running,
+        "registeredSources": [source.id.value for source in registry.infoList()],
     }
 
 
-app.include_router(jobs_router, tags=["jobs"])
-app.include_router(filters_router)
-app.include_router(settings_router)
-app.include_router(courses_router, tags=["courses"])
+app.include_router(jobsRouter)
+app.include_router(filtersRouter)
+app.include_router(settingsRouter)
+app.include_router(coursesRouter)

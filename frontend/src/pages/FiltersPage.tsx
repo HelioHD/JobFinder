@@ -73,9 +73,9 @@ export function FiltersPage() {
 
   const handleToggle = async (sf: SavedFilter) => {
     try {
-      const updated = await api.updateFilter(sf.id, { alert_enabled: !sf.alert_enabled })
+      const updated = await api.updateFilter(sf.id, { alertEnabled: !sf.alertEnabled })
       setFilters((arr) => arr.map((f) => (f.id === sf.id ? updated : f)))
-      showToast('ok', `Alerta ${updated.alert_enabled ? 'ativado' : 'pausado'}`)
+      showToast('ok', `Alerta ${updated.alertEnabled ? 'ativado' : 'pausado'}`)
     } catch (e) {
       showToast('err', (e as Error).message)
     }
@@ -86,9 +86,9 @@ export function FiltersPage() {
     try {
       const res: FilterRunResult = await api.runFilterNow(sf.id)
       const parts: string[] = []
-      parts.push(`${res.total_found} vaga${res.total_found === 1 ? '' : 's'}`)
-      parts.push(`${res.new_jobs_for_filter} nova${res.new_jobs_for_filter === 1 ? '' : 's'}`)
-      if (res.emailed) parts.push(`e-mail enviado pra ${res.email_recipient}`)
+      parts.push(`${res.totalFound} vaga${res.totalFound === 1 ? '' : 's'}`)
+      parts.push(`${res.newJobsForFilter} nova${res.newJobsForFilter === 1 ? '' : 's'}`)
+      if (res.emailed) parts.push(`e-mail enviado pra ${res.emailRecipient}`)
       else if (res.errors.length) parts.push(`erro: ${res.errors[0]}`)
       else parts.push('sem e-mail')
       showToast(res.errors.length ? 'err' : 'ok', `${sf.name}: ${parts.join(' · ')}`)
@@ -182,10 +182,10 @@ export function FiltersPage() {
             <div className="flex-1">
               <div className="flex items-center gap-2">
                 <h3 className="text-base font-semibold text-zinc-100">{sf.name}</h3>
-                {sf.alert_enabled ? (
+                {sf.alertEnabled ? (
                   <Badge variant="info">
                     <Bell className="h-3 w-3" />
-                    {ALERT_FREQ_LABELS[sf.alert_frequency]}
+                    {ALERT_FREQ_LABELS[sf.alertFrequency]}
                   </Badge>
                 ) : (
                   <Badge variant="default">
@@ -196,10 +196,10 @@ export function FiltersPage() {
               </div>
               <p className="mt-1 text-xs text-zinc-500">
                 <Mail className="mr-1 inline h-3 w-3" />
-                {sf.recipient_email || 'destinatário padrão (.env)'} ·{' '}
+                {sf.recipientEmail || 'destinatário padrão (.env)'} ·{' '}
                 <Clock className="mr-1 inline h-3 w-3" />
-                último run: {formatRelative(sf.last_run_at)} · {sf.total_emails_sent} e-mail
-                {sf.total_emails_sent === 1 ? '' : 's'} enviado{sf.total_emails_sent === 1 ? '' : 's'}
+                último run: {formatRelative(sf.lastRunAt)} · {sf.totalEmailsSent} e-mail
+                {sf.totalEmailsSent === 1 ? '' : 's'} enviado{sf.totalEmailsSent === 1 ? '' : 's'}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -207,9 +207,9 @@ export function FiltersPage() {
                 size="sm"
                 variant="ghost"
                 onClick={() => handleToggle(sf)}
-                leftIcon={sf.alert_enabled ? <BellOff className="h-3.5 w-3.5" /> : <Bell className="h-3.5 w-3.5" />}
+                leftIcon={sf.alertEnabled ? <BellOff className="h-3.5 w-3.5" /> : <Bell className="h-3.5 w-3.5" />}
               >
-                {sf.alert_enabled ? 'Pausar' : 'Ativar'}
+                {sf.alertEnabled ? 'Pausar' : 'Ativar'}
               </Button>
               <Button
                 size="sm"
@@ -251,26 +251,26 @@ export function FiltersPage() {
               {sf.filter.keywords.length > 0 && (
                 <Badge variant="info">keywords: {sf.filter.keywords.join(', ')}</Badge>
               )}
-              {sf.filter.exclude_keywords.length > 0 && (
-                <Badge variant="warning">exclui: {sf.filter.exclude_keywords.join(', ')}</Badge>
+              {sf.filter.excludeKeywords.length > 0 && (
+                <Badge variant="warning">exclui: {sf.filter.excludeKeywords.join(', ')}</Badge>
               )}
-              {sf.filter.location_mode !== 'any' && (
+              {sf.filter.locationMode !== 'any' && (
                 <Badge variant="default">
-                  {sf.filter.location_mode}
+                  {sf.filter.locationMode}
                   {sf.filter.region ? ` · ${sf.filter.region}` : ''}
                 </Badge>
               )}
-              {sf.filter.posted_within_days && (
-                <Badge variant="default">últimos {sf.filter.posted_within_days}d</Badge>
+              {sf.filter.postedWithinDays && (
+                <Badge variant="default">últimos {sf.filter.postedWithinDays}d</Badge>
               )}
               {sf.filter.sources.length > 0 && (
                 <Badge variant="default">fontes: {sf.filter.sources.join(', ')}</Badge>
               )}
               <Badge variant="default">limite: {sf.filter.limit}</Badge>
             </div>
-            {sf.last_run_status && (
+            {sf.lastRunStatus && (
               <p className="text-xs text-zinc-500">
-                <span className="text-zinc-600">Status:</span> {sf.last_run_status}
+                <span className="text-zinc-600">Status:</span> {sf.lastRunStatus}
               </p>
             )}
           </CardBody>

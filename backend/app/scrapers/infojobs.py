@@ -1,18 +1,3 @@
-"""Scraper para InfoJobs Brasil (https://www.infojobs.com.br).
-
-Estratégia:
-  - Pra busca por região, usamos a URL "amigável" que realmente filtra:
-      /empregos-em-{slug-uf}.aspx?palabra=<kw>
-    Ex.: /empregos-em-distrito-federal.aspx?palabra=desenvolvedor
-  - Pra remoto, usamos `?teletrabajo=true` (ou home-office na URL).
-  - Sem região e sem remoto: /empregos.aspx?palabra=<kw>.
-  - Cada página retorna ~20 cards <div class="...js_vacancyLoad...">
-    com data-id, data-href, h2 (título), <a href*='/empresa-'> (empresa),
-    div.mb-8 (localização), .js_date data-value (data) e os 4 "campos sem
-    classe" (salário, experiência, escolaridade, modalidade).
-
-InfoJobs serve HTML completo no GET, então httpx + selectolax bastam.
-"""
 from __future__ import annotations
 
 from datetime import datetime, timezone
@@ -21,11 +6,10 @@ from urllib.parse import urlencode
 from selectolax.parser import HTMLParser
 
 from app.models.job import Job, JobFilter, JobSource, JobType, LocationMode
-from app.scrapers.base import BaseScraper, ScrapeError
+from app.scrapers.base import BaseScraper, ScrapeError, httpClient
 
 BASE_URL = "https://www.infojobs.com.br"
 
-# Mapeamento UF -> slug usado na URL friendly do InfoJobs.
 UF_SLUG: dict[str, str] = {
     "ac": "acre",
     "al": "alagoas",
@@ -56,8 +40,7 @@ UF_SLUG: dict[str, str] = {
     "to": "tocantins",
 }
 
-# Aliases de nome cheio -> UF
-UF_ALIAS_FULL: dict[str, str] = {v.replace("-", " "): k for k, v in UF_SLUG.items()}
+UF_ALIAS_FULL: dict[str, str] = {slug.replace("-", " "): uf for uf, slug in UF_SLUG.items()}
 UF_ALIAS_FULL.update({
     "distrito federal": "df",
     "são paulo": "sp",
@@ -89,194 +72,180 @@ UF_ALIAS_FULL.update({
 })
 
 
-def _resolve_uf(region: str | None) -> str | None:
-    """Recebe 'Brasília-DF', 'DF', 'Distrito Federal' etc. e retorna 'df' (chave do UF_SLUG)."""
+def resolveUf(region: str | None) -> str | None:
     if not region:
         return None
     raw = region.strip().lower()
     if not raw:
         return None
-    # Procura UF de 2 letras em qualquer posição (separadores comuns: -, /, ,, espaço)
     for token in raw.replace("/", " ").replace("-", " ").replace(",", " ").split():
         if len(token) == 2 and token in UF_SLUG:
             return token
-    # Tenta nome completo
-    for full, uf in UF_ALIAS_FULL.items():
-        if full in raw:
+    for fullName, uf in UF_ALIAS_FULL.items():
+        if fullName in raw:
             return uf
     return None
 
 
-def _parse_date(raw: str | None) -> datetime | None:
+def parseDate(raw: str | None) -> datetime | None:
     if not raw:
         return None
     raw = raw.strip()
-    fmts = ("%Y/%m/%d %H:%M:%S", "%Y-%m-%d %H:%M:%S", "%Y/%m/%d")
-    for fmt in fmts:
+    for dateFormat in ("%Y/%m/%d %H:%M:%S", "%Y-%m-%d %H:%M:%S", "%Y/%m/%d"):
         try:
-            return datetime.strptime(raw, fmt).replace(tzinfo=timezone.utc)
+            return datetime.strptime(raw, dateFormat).replace(tzinfo=timezone.utc)
         except ValueError:
             continue
     return None
 
 
-def _classify_modality(modality: str, location: str) -> tuple[bool, list[JobType]]:
-    """Retorna (is_remote, job_types) a partir do texto de modalidade do card."""
-    t = modality.lower() + " " + location.lower()
-    is_remote = (
-        "home office" in t
-        or "remoto" in t
-        or "100% remoto" in t
-        or "todo brasil" in t  # geralmente nacional/remoto
-        or "trabalho remoto" in t
+def classifyModality(modality: str, location: str) -> tuple[bool, list[JobType]]:
+    text = modality.lower() + " " + location.lower()
+    isRemote = (
+        "home office" in text
+        or "remoto" in text
+        or "100% remoto" in text
+        or "todo brasil" in text
+        or "trabalho remoto" in text
     )
-    types: list[JobType] = []
-    if "estágio" in t or "estagio" in t or "trainee" in t:
-        types.append(JobType.INTERNSHIP)
-    if "freela" in t:
-        types.append(JobType.FREELANCE)
-    if "temporári" in t or "temporario" in t:
-        types.append(JobType.TEMPORARY)
-    if " pj " in f" {t} " or "pessoa jur" in t:
-        types.append(JobType.CONTRACT)
-    if "meio período" in t or "meio periodo" in t or "part time" in t or "part-time" in t:
-        types.append(JobType.PART_TIME)
-    if not types:
-        types.append(JobType.FULL_TIME)
-    return is_remote, types
+    jobTypes: list[JobType] = []
+    if "estágio" in text or "estagio" in text or "trainee" in text:
+        jobTypes.append(JobType.INTERNSHIP)
+    if "freela" in text:
+        jobTypes.append(JobType.FREELANCE)
+    if "temporári" in text or "temporario" in text:
+        jobTypes.append(JobType.TEMPORARY)
+    if " pj " in f" {text} " or "pessoa jur" in text:
+        jobTypes.append(JobType.CONTRACT)
+    if "meio período" in text or "meio periodo" in text or "part time" in text or "part-time" in text:
+        jobTypes.append(JobType.PART_TIME)
+    if not jobTypes:
+        jobTypes.append(JobType.FULL_TIME)
+    return isRemote, jobTypes
 
 
-def _looks_like_salary(s: str) -> bool:
-    s = s.lower()
-    return "r$" in s or "a combinar" in s
+def looksLikeSalary(text: str) -> bool:
+    text = text.lower()
+    return "r$" in text or "a combinar" in text
 
 
-def _looks_like_modality(s: str) -> bool:
-    s = s.lower()
-    return any(k in s for k in ("presencial", "híbrido", "hibrido", "home office", "remoto"))
+def looksLikeModality(text: str) -> bool:
+    text = text.lower()
+    return any(marker in text for marker in ("presencial", "híbrido", "hibrido", "home office", "remoto"))
 
 
 class InfoJobsScraper(BaseScraper):
-    source_id = JobSource.INFOJOBS
+    sourceId = JobSource.INFOJOBS
     name = "InfoJobs Brasil"
     description = "Maior portal generalista BR. Filtra por UF (via URL amigável) e remoto."
 
-    async def fetch(self, f: JobFilter) -> list[Job]:
+    async def fetch(self, jobFilter: JobFilter) -> list[Job]:
         results: list[Job] = []
-        keywords_to_try = f.keywords or [""]
+        keywords = jobFilter.keywords or [""]
 
         try:
-            client = await self._client()
-            async with client:
-                for kw in keywords_to_try[:5]:
-                    url_template = self._build_url(f, kw)
-                    target = max(1, min(3, (f.limit // 20) + 1))
-                    for page in range(1, target + 1):
-                        url = url_template
+            async with httpClient() as client:
+                for keyword in keywords[:5]:
+                    baseUrl = self.buildUrl(jobFilter, keyword)
+                    pageCount = max(1, min(3, (jobFilter.limit // 20) + 1))
+                    for page in range(1, pageCount + 1):
+                        url = baseUrl
                         if page > 1:
-                            sep = "&" if "?" in url else "?"
-                            url = f"{url}{sep}page={page}"
+                            separator = "&" if "?" in url else "?"
+                            url = f"{url}{separator}page={page}"
                         try:
-                            r = await client.get(url)
+                            response = await client.get(url)
                         except Exception as exc:  # noqa: BLE001
-                            raise ScrapeError(self.source_id, f"GET {url} falhou: {exc}") from exc
-                        if r.status_code != 200:
-                            raise ScrapeError(
-                                self.source_id, f"HTTP {r.status_code} em {url}"
-                            )
-                        page_jobs = self._parse_listing(r.text)
-                        if not page_jobs:
+                            raise ScrapeError(self.sourceId, f"GET {url} falhou: {exc}") from exc
+                        if response.status_code != 200:
+                            raise ScrapeError(self.sourceId, f"HTTP {response.status_code} em {url}")
+                        pageJobs = self.parseListing(response.text)
+                        if not pageJobs:
                             break
-                        results.extend(page_jobs)
+                        results.extend(pageJobs)
         except ScrapeError:
             raise
         except Exception as exc:  # noqa: BLE001
-            raise ScrapeError(self.source_id, f"Erro ao buscar: {exc}") from exc
+            raise ScrapeError(self.sourceId, f"Erro ao buscar: {exc}") from exc
 
-        # Dedup por id
-        seen: set[str] = set()
-        unique: list[Job] = []
-        for j in results:
-            if j.id in seen:
+        seenIds: set[str] = set()
+        uniqueJobs: list[Job] = []
+        for job in results:
+            if job.id in seenIds:
                 continue
-            seen.add(j.id)
-            unique.append(j)
-        return unique
+            seenIds.add(job.id)
+            uniqueJobs.append(job)
+        return uniqueJobs
 
-    def _build_url(self, f: JobFilter, kw: str) -> str:
+    def buildUrl(self, jobFilter: JobFilter, keyword: str) -> str:
         params: dict[str, str] = {}
-        if kw:
-            params["palabra"] = kw
+        if keyword:
+            params["palabra"] = keyword
 
-        # Caso 1: usuário pediu região
-        if f.location_mode in (LocationMode.ON_SITE_REGION, LocationMode.HYBRID_REGION):
-            uf = _resolve_uf(f.region)
+        if jobFilter.wantsRegion:
+            uf = resolveUf(jobFilter.region)
             if uf:
-                slug = UF_SLUG[uf]
-                qs = f"?{urlencode(params)}" if params else ""
-                return f"{BASE_URL}/empregos-em-{slug}.aspx{qs}"
+                query = f"?{urlencode(params)}" if params else ""
+                return f"{BASE_URL}/empregos-em-{UF_SLUG[uf]}.aspx{query}"
 
-        # Caso 2: remoto BR — usa parâmetro home-office
-        if f.location_mode == LocationMode.REMOTE_BRAZIL:
+        if jobFilter.locationMode == LocationMode.REMOTE_BRAZIL:
             params["teletrabajo"] = "true"
 
-        qs = f"?{urlencode(params)}" if params else ""
-        return f"{BASE_URL}/empregos.aspx{qs}"
+        query = f"?{urlencode(params)}" if params else ""
+        return f"{BASE_URL}/empregos.aspx{query}"
 
-    def _parse_listing(self, html: str) -> list[Job]:
+    def parseListing(self, html: str) -> list[Job]:
         tree = HTMLParser(html)
         jobs: list[Job] = []
         for card in tree.css("div[class*='js_vacancyLoad']"):
-            job = self._parse_card(card)
+            job = self.parseCard(card)
             if job:
                 jobs.append(job)
         return jobs
 
-    def _parse_card(self, card) -> Job | None:  # noqa: ANN001
+    def parseCard(self, card) -> Job | None:  # noqa: ANN001
         href = (card.attributes.get("data-href") or "").strip()
         if not href:
             return None
         url = href if href.startswith("http") else f"{BASE_URL}{href}"
 
-        title_node = card.css_first("h2, h3")
-        title = title_node.text(strip=True) if title_node else ""
+        titleNode = card.css_first("h2, h3")
+        title = titleNode.text(strip=True) if titleNode else ""
         if not title:
             return None
 
         company = ""
-        for a in card.css("a[href*='/empresa-']"):
-            t = a.text(strip=True)
-            if t:
-                company = " ".join(t.split())
+        for companyLink in card.css("a[href*='/empresa-']"):
+            companyText = companyLink.text(strip=True)
+            if companyText:
+                company = " ".join(companyText.split())
                 break
 
-        date_node = card.css_first(".js_date")
-        posted_at = _parse_date(date_node.attributes.get("data-value")) if date_node else None
+        dateNode = card.css_first(".js_date")
+        postedAt = parseDate(dateNode.attributes.get("data-value")) if dateNode else None
 
-        loc_node = card.css_first("div.mb-8")
-        location_raw = loc_node.text(strip=True) if loc_node else ""
-        # Tira sufixo "0Km de você." que aparece em algumas vagas
-        location = location_raw.split(",0Km")[0].strip()
+        locationNode = card.css_first("div.mb-8")
+        rawLocation = locationNode.text(strip=True) if locationNode else ""
+        location = rawLocation.split(",0Km")[0].strip()
         location = " ".join(location.split())
 
         salary = None
         modality = ""
+        # Salary and modality live in class-less leaf divs with no other marker.
         for div in card.css("div"):
-            cls = (div.attributes.get("class") or "").strip()
-            # Os campos importantes ficam em divs sem classe e folhas
-            if cls or div.css("div") or div.css("span"):
+            className = (div.attributes.get("class") or "").strip()
+            if className or div.css("div") or div.css("span"):
                 continue
             text = " ".join(div.text(deep=True, strip=True).split())
             if not text or len(text) > 80:
                 continue
-            if salary is None and _looks_like_salary(text):
+            if salary is None and looksLikeSalary(text):
                 salary = text
-            elif not modality and _looks_like_modality(text):
+            elif not modality and looksLikeModality(text):
                 modality = text
 
-        is_remote, job_types = _classify_modality(modality, location)
+        isRemote, jobTypes = classifyModality(modality, location)
 
-        # Tags úteis pra UI
         tags: list[str] = []
         if modality:
             tags.append(modality)
@@ -284,16 +253,16 @@ class InfoJobsScraper(BaseScraper):
             tags.append(location)
 
         return Job(
-            id=Job.make_id(self.source_id, url),
-            source=self.source_id,
+            id=Job.makeId(self.sourceId, url),
+            source=self.sourceId,
             title=title,
             company=company or "Empresa não informada",
             location=location,
-            is_remote=is_remote,
-            job_types=job_types,
+            isRemote=isRemote,
+            jobTypes=jobTypes,
             description=f"{title} — {company} ({location})" if company else title,
             url=url,
             tags=tags,
-            salary_text=salary,
-            posted_at=posted_at,
+            salaryText=salary,
+            postedAt=postedAt,
         )

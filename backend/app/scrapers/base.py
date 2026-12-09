@@ -1,9 +1,3 @@
-"""Interface base para scrapers + registry.
-
-Cada fonte (Arbeitnow, LinkedIn, etc.) implementa BaseScraper.fetch(filter)
-e retorna List[Job] já normalizado. O ScraperRegistry mantém um mapa
-JobSource -> instância e expõe helpers para descobrir/filtrar.
-"""
 from __future__ import annotations
 
 import abc
@@ -13,6 +7,19 @@ from typing import ClassVar
 import httpx
 
 from app.models.job import Job, JobFilter, JobSource, SourceInfo
+
+BROWSER_HEADERS: dict[str, str] = {
+    "User-Agent": (
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+        "(KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36"
+    ),
+    "Accept-Language": "pt-BR,pt;q=0.9,en;q=0.8",
+}
+
+
+def httpClient(**options) -> httpx.AsyncClient:  # noqa: ANN003
+    headers = {**BROWSER_HEADERS, **options.pop("headers", {})}
+    return httpx.AsyncClient(headers=headers, timeout=20.0, follow_redirects=True, **options)
 
 
 @dataclass
@@ -25,63 +32,35 @@ class ScrapeError(Exception):
 
 
 class BaseScraper(abc.ABC):
-    """Cada scraper concreto deve definir source_id, name, description."""
-
-    source_id: ClassVar[JobSource]
+    sourceId: ClassVar[JobSource]
     name: ClassVar[str]
     description: ClassVar[str]
     enabled: ClassVar[bool] = True
 
-    DEFAULT_HEADERS: ClassVar[dict[str, str]] = {
-        "User-Agent": (
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-            "AppleWebKit/537.36 (KHTML, like Gecko) "
-            "Chrome/130.0.0.0 Safari/537.36"
-        ),
-        "Accept-Language": "pt-BR,pt;q=0.9,en;q=0.8",
-    }
-
     def info(self) -> SourceInfo:
-        return SourceInfo(
-            id=self.source_id,
-            name=self.name,
-            description=self.description,
-            enabled=self.enabled,
-        )
-
-    async def _client(self, **kwargs) -> httpx.AsyncClient:  # noqa: ANN003
-        headers = {**self.DEFAULT_HEADERS, **kwargs.pop("headers", {})}
-        return httpx.AsyncClient(headers=headers, timeout=20.0, follow_redirects=True, **kwargs)
+        return SourceInfo(id=self.sourceId, name=self.name, description=self.description, enabled=self.enabled)
 
     @abc.abstractmethod
-    async def fetch(self, f: JobFilter) -> list[Job]:
-        """Busca vagas que provavelmente batem com o filtro.
-
-        Implementações devem fazer best-effort para filtrar do lado da fonte,
-        mas o matcher.apply_filter() roda depois para garantir.
-        """
+    async def fetch(self, jobFilter: JobFilter) -> list[Job]:
+        """Best-effort source-side filtering; the matcher re-applies the full filter afterwards."""
 
 
 class ScraperRegistry:
     def __init__(self) -> None:
-        self._scrapers: dict[JobSource, BaseScraper] = {}
+        self.scrapers: dict[JobSource, BaseScraper] = {}
 
     def register(self, scraper: BaseScraper) -> None:
-        self._scrapers[scraper.source_id] = scraper
+        self.scrapers[scraper.sourceId] = scraper
 
     def all(self) -> list[BaseScraper]:
-        return list(self._scrapers.values())
-
-    def get(self, source: JobSource) -> BaseScraper | None:
-        return self._scrapers.get(source)
+        return list(self.scrapers.values())
 
     def selected(self, sources: list[JobSource]) -> list[BaseScraper]:
-        if not sources:
-            return [s for s in self._scrapers.values() if s.enabled]
-        return [self._scrapers[src] for src in sources if src in self._scrapers and self._scrapers[src].enabled]
+        candidates = [self.scrapers[source] for source in sources if source in self.scrapers] if sources else self.all()
+        return [scraper for scraper in candidates if scraper.enabled]
 
-    def info_list(self) -> list[SourceInfo]:
-        return [s.info() for s in self._scrapers.values()]
+    def infoList(self) -> list[SourceInfo]:
+        return [scraper.info() for scraper in self.scrapers.values()]
 
 
 registry = ScraperRegistry()

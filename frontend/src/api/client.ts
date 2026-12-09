@@ -1,5 +1,6 @@
 import type {
   FilterRunResult,
+  HealthStatus,
   JobFilter,
   JobsListResponse,
   SavedFilter,
@@ -16,8 +17,6 @@ import type {
   CoursesListResponse,
 } from './courseTypes'
 
-// Em dev passamos pelo proxy do Vite (/api -> http://127.0.0.1:8765).
-// Em prod, define VITE_API_BASE_URL no .env.
 const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api'
 
 class ApiError extends Error {
@@ -42,7 +41,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       const body = await res.json()
       detail = body?.detail ?? JSON.stringify(body)
     } catch {
-      // fica com statusText
+      // Non-JSON error body: keep statusText.
     }
     throw new ApiError(res.status, detail)
   }
@@ -50,7 +49,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
-  health: () => request<{ status: string; registered_sources: string[] }>('/health'),
+  health: () => request<HealthStatus>('/health'),
   listSources: () => request<SourceInfo[]>('/sources'),
   scrape: (filter: JobFilter) =>
     request<ScrapeResult>('/scrape', {
@@ -65,7 +64,6 @@ export const api = {
   listJobs: (limit = 50, offset = 0) =>
     request<JobsListResponse>(`/jobs?limit=${limit}&offset=${offset}`),
 
-  // ----- Settings -----
   getSettings: () => request<SettingsStatus>('/settings'),
   testEmail: (to?: string) =>
     request<{ sent: boolean; to: string; at: string }>('/filters/test-email', {
@@ -73,7 +71,6 @@ export const api = {
       body: JSON.stringify(to ? { to } : {}),
     }),
 
-  // ----- Filtros salvos -----
   listFilters: () => request<SavedFilter[]>('/filters'),
   getFilter: (id: string) => request<SavedFilter>(`/filters/${id}`),
   createFilter: (payload: SavedFilterCreate) =>
@@ -93,8 +90,6 @@ export const api = {
   resetFilterSent: (id: string) =>
     request<{ reset: string }>(`/filters/${id}/reset-sent`, { method: 'POST' }),
 }
-
-// ----- LearnFinder (certificações/cursos/pós/faculdade) -----
 
 export const courseApi = {
   listSources: () => request<CourseSourceInfo[]>('/course-sources'),

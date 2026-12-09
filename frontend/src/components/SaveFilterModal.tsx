@@ -6,7 +6,6 @@ import {
   type AlertFrequency,
   type JobFilter,
   type SavedFilter,
-  type SettingsStatus,
 } from '../api/types'
 import { Modal } from './ui/Modal'
 import { Field } from './ui/Field'
@@ -40,10 +39,10 @@ export function SaveFilterModal({ open, onClose, filter, editing, onSaved }: Pro
     setError(null)
     if (editing) {
       setName(editing.name)
-      setRecipient(editing.recipient_email ?? '')
-      setFrequency(editing.alert_frequency)
-      setAlertEnabled(editing.alert_enabled)
-      setOnlyNew(editing.only_new)
+      setRecipient(editing.recipientEmail ?? '')
+      setFrequency(editing.alertFrequency)
+      setAlertEnabled(editing.alertEnabled)
+      setOnlyNew(editing.onlyNew)
     } else {
       setName('')
       setRecipient('')
@@ -54,7 +53,7 @@ export function SaveFilterModal({ open, onClose, filter, editing, onSaved }: Pro
     api
       .getSettings()
       .then((s) => {
-        setDefaultRecipient(s.email.default_recipient)
+        setDefaultRecipient(s.email.defaultRecipient)
         setEmailConfigured(s.email.configured)
       })
       .catch(() => {
@@ -75,19 +74,19 @@ export function SaveFilterModal({ open, onClose, filter, editing, onSaved }: Pro
         saved = await api.updateFilter(editing.id, {
           name: name.trim(),
           filter,
-          alert_enabled: alertEnabled,
-          alert_frequency: frequency,
-          recipient_email: recipient.trim() || null,
-          only_new: onlyNew,
+          alertEnabled: alertEnabled,
+          alertFrequency: frequency,
+          recipientEmail: recipient.trim() || null,
+          onlyNew: onlyNew,
         })
       } else {
         saved = await api.createFilter({
           name: name.trim(),
           filter,
-          alert_enabled: alertEnabled,
-          alert_frequency: frequency,
-          recipient_email: recipient.trim() || null,
-          only_new: onlyNew,
+          alertEnabled: alertEnabled,
+          alertFrequency: frequency,
+          recipientEmail: recipient.trim() || null,
+          onlyNew: onlyNew,
         })
       }
       onSaved(saved)

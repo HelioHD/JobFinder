@@ -30,7 +30,7 @@ export function JobCard({ job, onSendEmail }: Props) {
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            {job.is_remote ? (
+            {job.isRemote ? (
               <Badge variant="remote">
                 <Globe className="h-3 w-3" /> Remoto
               </Badge>
@@ -39,7 +39,7 @@ export function JobCard({ job, onSendEmail }: Props) {
                 <MapPin className="h-3 w-3" /> Presencial
               </Badge>
             )}
-            {job.job_types.map((t) => (
+            {job.jobTypes.map((t) => (
               <Badge key={t} variant="info">
                 {JOB_TYPE_LABELS[t]}
               </Badge>
@@ -64,15 +64,15 @@ export function JobCard({ job, onSendEmail }: Props) {
                 {job.location}
               </span>
             )}
-            {job.posted_at && (
+            {job.postedAt && (
               <span className="inline-flex items-center gap-1.5">
                 <Clock className="h-3.5 w-3.5" />
-                {timeAgo(job.posted_at)}
+                {timeAgo(job.postedAt)}
               </span>
             )}
-            {job.salary_text && (
+            {job.salaryText && (
               <span className="rounded bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-300">
-                {job.salary_text}
+                {job.salaryText}
               </span>
             )}
           </div>

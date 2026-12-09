@@ -31,7 +31,7 @@ export function LearnFinderPage() {
     try {
       const res = await courseApi.scrape(filter)
       setCourses(res.courses)
-      setMeta({ total: res.total_found, sources: res.sources_used })
+      setMeta({ total: res.totalFound, sources: res.sourcesUsed })
       setWarnings(res.errors)
       setHasSearched(true)
     } catch (e) {

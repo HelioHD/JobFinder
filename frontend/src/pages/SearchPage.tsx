@@ -31,9 +31,9 @@ export function SearchPage() {
       const res = await api.scrape(filter)
       setJobs(res.jobs)
       setMeta({
-        total: res.total_found,
-        new: res.new_jobs,
-        sources: res.sources_used,
+        total: res.totalFound,
+        new: res.newJobs,
+        sources: res.sourcesUsed,
       })
       setWarnings(res.errors)
       setHasSearched(true)

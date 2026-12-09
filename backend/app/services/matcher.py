@@ -1,306 +1,194 @@
-"""Aplica um JobFilter sobre uma lista de Job (filtragem em memória).
-
-A maioria dos scrapers já recebe os filtros e tenta filtrar do lado da
-fonte (mais eficiente), mas usamos isso como segunda camada para
-garantir consistência e suportar filtros que nem toda fonte respeita.
-
-Match de keywords:
-  - Por padrão usa "escopo curto": busca no título + tags + primeiros 250
-    chars da descrição (evita falsos positivos de techs mencionadas só
-    como "diferencial").
-  - Aliases reconhecidos: 'nodejs' bate em 'node.js', 'node js', 'node';
-    'js' bate em 'javascript', 'typescript' em 'ts', etc.
-  - Word boundaries: 'js' não casa dentro de 'jsdoc' ou 'jsx'.
-  - Modo ANY (default): basta uma keyword bater. Modo ALL: todas precisam.
-"""
 from __future__ import annotations
 
 import re
-import unicodedata
 from datetime import datetime, timedelta, timezone
 
-from app.models.job import Job, JobFilter, LocationMode
+from app.models.job import Job, JobFilter, LocationMode, Seniority
+from app.services.dedup import stripAccents
 
-
-def _strip_accents(text: str) -> str:
-    """Remove acentos: 'Sênior' -> 'Senior', 'Brasília' -> 'Brasilia'.
-
-    Usado pra comparação só — nunca persistimos texto sem acento, isso é
-    apenas pra match de keywords/região não falhar por causa de diacríticos.
-    """
-    nfkd = unicodedata.normalize("NFKD", text)
-    return "".join(ch for ch in nfkd if not unicodedata.combining(ch))
-
-
-# ----------------------- Aliases / variantes ----------------------- #
-
-# Mapa: termo "canônico" (chave) -> lista de variantes que devem casar.
-# A própria chave também é considerada uma variante.
+# 'js' and 'ts' are left out on purpose: they would match Vue.js, Next.js, ts.json...
 TECH_ALIASES: dict[str, list[str]] = {
-    # Atenção: NÃO incluímos 'js' como alias de 'javascript' nem 'ts' como
-    # alias de 'typescript' porque eles casariam com Vue.js, Next.js, ts.json,
-    # etc. e gerariam falsos positivos. Quem quer JS/TS escreve por extenso.
-    "node":        ["node", "nodejs", "node.js", "node js"],
-    "javascript":  ["javascript", "ecmascript"],
-    "typescript":  ["typescript"],
-    "react":       ["react", "reactjs", "react.js", "react native"],
-    "vue":         ["vue", "vuejs", "vue.js"],
-    "angular":     ["angular", "angularjs", "angular.js"],
-    "next":        ["nextjs", "next.js"],
-    "nuxt":        ["nuxtjs", "nuxt.js"],
-    "svelte":      ["svelte", "sveltekit"],
-    "python":      ["python"],
-    "django":      ["django"],
-    "flask":       ["flask"],
-    "fastapi":     ["fastapi", "fast api"],
-    "ruby":        ["ruby"],
-    "rails":       ["rails", "ruby on rails"],
-    "go":          ["go", "golang"],
-    "rust":        ["rust"],
-    "java":        ["java"],
-    "kotlin":      ["kotlin"],
-    "swift":       ["swift"],
-    "csharp":      ["c#", "csharp", "c-sharp", ".net", "dotnet"],
-    "cpp":         ["c++", "cpp", "c plus plus"],
-    "php":         ["php"],
-    "laravel":     ["laravel"],
-    "symfony":     ["symfony"],
-    "scala":       ["scala"],
-    "elixir":      ["elixir"],
-    "erlang":      ["erlang"],
-    "haskell":     ["haskell"],
-    "perl":        ["perl"],
-    "r":           ["r language", "r lang"],  # 'r' isolado é ambíguo demais
-    # Bancos / infra
-    "sql":         ["sql"],
-    "postgres":    ["postgres", "postgresql", "psql"],
-    "mysql":       ["mysql"],
-    "mongodb":     ["mongodb", "mongo"],
-    "redis":       ["redis"],
-    "kafka":       ["kafka"],
-    "kubernetes":  ["kubernetes", "k8s"],
-    "docker":      ["docker"],
-    "aws":         ["aws", "amazon web services"],
-    "azure":       ["azure"],
-    "gcp":         ["gcp", "google cloud"],
-    "terraform":   ["terraform"],
-    # Áreas
-    "frontend":    ["frontend", "front-end", "front end"],
-    "backend":     ["backend", "back-end", "back end"],
-    "fullstack":   ["fullstack", "full-stack", "full stack"],
-    "devops":      ["devops", "dev ops"],
-    "qa":          ["qa", "quality assurance", "qualidade"],
-    "data":        ["data", "data engineer", "data scientist", "dados"],
-    "ml":          ["machine learning", "ml", "ai", "artificial intelligence"],
-    "mobile":      ["mobile", "android", "ios"],
+    "node": ["node", "nodejs", "node.js", "node js"],
+    "javascript": ["javascript", "ecmascript"],
+    "typescript": ["typescript"],
+    "react": ["react", "reactjs", "react.js", "react native"],
+    "vue": ["vue", "vuejs", "vue.js"],
+    "angular": ["angular", "angularjs", "angular.js"],
+    "next": ["nextjs", "next.js"],
+    "nuxt": ["nuxtjs", "nuxt.js"],
+    "svelte": ["svelte", "sveltekit"],
+    "python": ["python"],
+    "django": ["django"],
+    "flask": ["flask"],
+    "fastapi": ["fastapi", "fast api"],
+    "ruby": ["ruby"],
+    "rails": ["rails", "ruby on rails"],
+    "go": ["go", "golang"],
+    "rust": ["rust"],
+    "java": ["java"],
+    "kotlin": ["kotlin"],
+    "swift": ["swift"],
+    "csharp": ["c#", "csharp", "c-sharp", ".net", "dotnet"],
+    "cpp": ["c++", "cpp", "c plus plus"],
+    "php": ["php"],
+    "laravel": ["laravel"],
+    "symfony": ["symfony"],
+    "scala": ["scala"],
+    "elixir": ["elixir"],
+    "erlang": ["erlang"],
+    "haskell": ["haskell"],
+    "perl": ["perl"],
+    "r": ["r language", "r lang"],
+    "sql": ["sql"],
+    "postgres": ["postgres", "postgresql", "psql"],
+    "mysql": ["mysql"],
+    "mongodb": ["mongodb", "mongo"],
+    "redis": ["redis"],
+    "kafka": ["kafka"],
+    "kubernetes": ["kubernetes", "k8s"],
+    "docker": ["docker"],
+    "aws": ["aws", "amazon web services"],
+    "azure": ["azure"],
+    "gcp": ["gcp", "google cloud"],
+    "terraform": ["terraform"],
+    "frontend": ["frontend", "front-end", "front end"],
+    "backend": ["backend", "back-end", "back end"],
+    "fullstack": ["fullstack", "full-stack", "full stack"],
+    "devops": ["devops", "dev ops"],
+    "qa": ["qa", "quality assurance", "qualidade"],
+    "data": ["data", "data engineer", "data scientist", "dados"],
+    "ml": ["machine learning", "ml", "ai", "artificial intelligence"],
+    "mobile": ["mobile", "android", "ios"],
 }
 
+PLACE_STOPWORDS = {"de", "do", "da", "dos", "das", "e"}
+NATIONAL_HINTS = ("todo brasil", "brasil todo", "brasil", "nacional", "anywhere", "worldwide")
+SHORT_DESCRIPTION_CHARS = 250
 
-def _build_variant_index() -> dict[str, list[str]]:
-    """Pra cada variante, quais são suas variantes equivalentes."""
+
+def buildVariantIndex() -> dict[str, list[str]]:
     index: dict[str, list[str]] = {}
     for canonical, variants in TECH_ALIASES.items():
-        all_forms = list(set(variants + [canonical]))
-        for v in all_forms:
-            index.setdefault(v.lower(), []).extend(all_forms)
-    # remove duplicatas mantendo ordem estável
-    for k, vs in index.items():
-        seen = set()
-        uniq = []
-        for v in vs:
-            vl = v.lower()
-            if vl not in seen:
-                seen.add(vl)
-                uniq.append(vl)
-        index[k] = uniq
+        forms = list(dict.fromkeys(form.lower() for form in [*variants, canonical]))
+        for form in forms:
+            index.setdefault(form, [])
+            index[form] = list(dict.fromkeys([*index[form], *forms]))
     return index
 
 
-VARIANT_INDEX = _build_variant_index()
+VARIANT_INDEX = buildVariantIndex()
 
 
-def _expand_keyword(keyword: str) -> list[str]:
-    """Recebe 'NodeJS' e devolve ['nodejs', 'node.js', 'node js', 'node']."""
-    k = keyword.strip().lower()
-    if not k:
+def expandKeyword(keyword: str) -> list[str]:
+    term = keyword.strip().lower()
+    if not term:
         return []
-    if k in VARIANT_INDEX:
-        return VARIANT_INDEX[k]
-    return [k]
+    return VARIANT_INDEX.get(term, [term])
 
 
-# ----------------------- Word-boundary match ----------------------- #
-
-# Caracteres aceitos como "fronteira" (espaço, pontuação, início/fim).
-# Importante NÃO usar \b padrão porque ele não funciona com símbolos como
-# '#' (c#), '++' (c++), '.' (node.js).
-_WORD_CHAR = re.compile(r"\w")
-
-
-def _contains_term(haystack: str, term: str) -> bool:
-    """Faz match com fronteira de palavra customizada (lida com c#, c++, node.js).
-
-    A comparação é case-insensitive E accent-insensitive: 'senior' bate em
-    'Sênior', 'Sênior' bate em 'senior', etc.
-    """
+def containsTerm(haystack: str, term: str) -> bool:
+    # A custom boundary instead of \b, which fails around symbols like c#, c++ and node.js.
     if not term:
         return False
-    hay_norm = _strip_accents(haystack)
-    term_norm = _strip_accents(term)
-    if term_norm in {"c#", "c++"}:
-        pattern = re.compile(
-            r"(?:^|[^\w])" + re.escape(term_norm) + r"(?:$|[^\w])",
-            re.IGNORECASE,
-        )
-        return bool(pattern.search(hay_norm))
-    # Caso geral: bordas com não-palavra. Funciona pra "node.js" porque
-    # nas bordas (antes do 'n' e depois do 's') esperamos não-palavra.
-    pattern = re.compile(
-        r"(?<!\w)" + re.escape(term_norm) + r"(?!\w)",
-        re.IGNORECASE,
-    )
-    return bool(pattern.search(hay_norm))
+    plainHaystack = stripAccents(haystack)
+    plainTerm = stripAccents(term)
+    if plainTerm in {"c#", "c++"}:
+        pattern = r"(?:^|[^\w])" + re.escape(plainTerm) + r"(?:$|[^\w])"
+    else:
+        pattern = r"(?<!\w)" + re.escape(plainTerm) + r"(?!\w)"
+    return re.search(pattern, plainHaystack, re.IGNORECASE) is not None
 
 
-def _matches_keyword(haystack: str, keyword: str) -> bool:
-    """Procura QUALQUER variante da keyword no haystack."""
-    for term in _expand_keyword(keyword):
-        if _contains_term(haystack, term):
-            return True
-    return False
+def matchesKeyword(haystack: str, keyword: str) -> bool:
+    return any(containsTerm(haystack, term) for term in expandKeyword(keyword))
 
 
-def _haystack_for(job: Job, scope: str) -> str:
-    """Constrói o texto onde procurar keywords, conforme escopo escolhido."""
+def keywordHaystack(job: Job, scope: str) -> str:
+    tags = " ".join(job.tags)
     if scope == "title_only":
-        return f"{job.title} {' '.join(job.tags)}"
+        return f"{job.title} {tags}"
     if scope == "everywhere":
-        return " ".join([job.title, job.company, job.description, " ".join(job.tags)])
-    # default "title_or_short" — título + tags + primeiros 250 chars da descrição
-    short_desc = (job.description or "")[:250]
-    return f"{job.title} {' '.join(job.tags)} {short_desc}"
+        return f"{job.title} {job.company} {job.description} {tags}"
+    # Only the start of the description: techs listed as "nice to have" further down are noise.
+    return f"{job.title} {tags} {job.description[:SHORT_DESCRIPTION_CHARS]}"
 
 
-# ----------------------- Outros filtros ----------------------- #
-
-
-def _region_tokens(region: str) -> list[str]:
-    """Quebra 'Brasília-DF' em ['brasília', 'brasilia', 'df'] pra match flexível.
-
-    Também quebra por espaço: sem isso, 'Distrito Federal' (sem hífen/vírgula)
-    virava um único token colado 'distrito federal' que nunca aparece no
-    texto de localização das vagas ('Brasília - DF', 'Taguatinga - DF'...),
-    zerando o filtro de região silenciosamente.
-    """
-    # Preposições/artigos comuns em nomes de lugar ('Rio DE Janeiro', 'Mato
-    # Grosso DO Sul') não servem como sinal sozinhos — muito curtos e comuns,
-    # dariam falso positivo em qualquer texto que contenha "de"/"do"/etc.
-    _STOPWORDS = {"de", "do", "da", "dos", "das", "e"}
-
-    raw = region.strip().lower()
+def regionTokens(region: str) -> list[str]:
     tokens: list[str] = []
-    for part in raw.replace("/", "-").replace(",", "-").replace(" ", "-").split("-"):
-        p = part.strip()
-        if p and p not in _STOPWORDS:
-            tokens.append(p)
-            normalized = _strip_accents(p)
-            if normalized != p:
-                tokens.append(normalized)
-
-    # Caso especial: 'Distrito Federal' é o único UF cujo nome oficial nunca
-    # aparece no campo de localização das vagas (que mostra "Brasília - DF"
-    # ou a RA, ex. "Taguatinga - DF") — sem isso, digitar o nome completo do
-    # estado zerava o filtro pra essa região especificamente.
+    for part in re.split(r"[-/, ]+", region.strip().lower()):
+        if part and part not in PLACE_STOPWORDS:
+            tokens.append(part)
+            plain = stripAccents(part)
+            if plain != part:
+                tokens.append(plain)
+    # Job locations show "Brasília - DF" or the administrative region, never "Distrito Federal".
     if "distrito" in tokens and "federal" in tokens:
         tokens.extend(["brasilia", "df"])
-
     return tokens
 
 
-_NATIONAL_HINTS = ("todo brasil", "brasil todo", "brasil", "nacional", "anywhere", "worldwide")
-
-
-def _matches_location(job: Job, f: JobFilter) -> bool:
-    mode = f.location_mode
+def matchesLocation(job: Job, jobFilter: JobFilter) -> bool:
+    mode = jobFilter.locationMode
     if mode == LocationMode.ANY:
         return True
     if mode == LocationMode.REMOTE_WORLDWIDE:
-        return job.is_remote
+        return job.isRemote
     if mode == LocationMode.REMOTE_BRAZIL:
-        if not job.is_remote:
+        if not job.isRemote:
             return False
-        loc = job.location.lower()
-        return ("brasil" in loc or "brazil" in loc or " br" in loc
-                or "anywhere" in loc or "worldwide" in loc or "latam" in loc
-                or loc == "" or "todo" in loc)
-    if mode in (LocationMode.ON_SITE_REGION, LocationMode.HYBRID_REGION):
-        if not f.region:
-            return True
-        # Inclui tags no haystack: fontes que já filtram por proximidade do
-        # lado do servidor (ex.: Indeed com busca por bairro) "carimbam" a
-        # região pesquisada como tag mesmo quando o card só mostra a cidade.
-        loc = _strip_accents(f"{job.location} {' '.join(job.tags)}".lower())
-        for tok in _region_tokens(f.region):
-            if len(tok) >= 2 and _strip_accents(tok) in loc:
-                return True
-        # Modo híbrido aceita também vagas marcadas como nacional/remoto
-        # (porque podem ter sede na região e permitir trabalho remoto).
-        # Modo presencial (ON_SITE) é estrito: a região tem que aparecer.
-        if mode == LocationMode.HYBRID_REGION and job.is_remote and any(
-            h in loc or loc == "" for h in _NATIONAL_HINTS
-        ):
-            return True
-        return False
-    return True
+        location = job.location.lower()
+        return location == "" or any(
+            hint in location for hint in ("brasil", "brazil", " br", "anywhere", "worldwide", "latam", "todo")
+        )
+    if not jobFilter.region:
+        return True
+    # Tags are included because proximity-searching sources (Indeed) stamp the searched region there.
+    location = stripAccents(f"{job.location} {' '.join(job.tags)}".lower())
+    if any(len(token) >= 2 and stripAccents(token) in location for token in regionTokens(jobFilter.region)):
+        return True
+    return (
+        mode == LocationMode.HYBRID_REGION
+        and job.isRemote
+        and any(hint in location or location == "" for hint in NATIONAL_HINTS)
+    )
 
 
-def _matches_recency(job: Job, days: int | None) -> bool:
+def matchesRecency(job: Job, days: int | None) -> bool:
     if not days:
         return True
-    ref = job.posted_at or job.scraped_at
-    if not ref:
-        return True
-    if ref.tzinfo is None:
-        ref = ref.replace(tzinfo=timezone.utc)
-    return ref >= datetime.now(timezone.utc) - timedelta(days=days)
+    reference = job.sortDate
+    if reference.tzinfo is None:
+        reference = reference.replace(tzinfo=timezone.utc)
+    return reference >= datetime.now(timezone.utc) - timedelta(days=days)
 
 
-# ----------------------- API pública ----------------------- #
-
-
-def matches(job: Job, f: JobFilter) -> bool:
-    haystack = _haystack_for(job, f.keyword_scope)
-
-    # keywords (ANY ou ALL conforme f.keyword_match)
-    if f.keywords:
-        if f.keyword_match == "all":
-            if not all(_matches_keyword(haystack, kw) for kw in f.keywords):
-                return False
-        else:  # "any"
-            if not any(_matches_keyword(haystack, kw) for kw in f.keywords):
-                return False
-
-    # Excludes — sempre buscam em todo o texto pra serem agressivos
-    if f.exclude_keywords:
-        wide = " ".join([job.title, job.company, job.description, " ".join(job.tags)])
-        if any(_matches_keyword(wide, kw) for kw in f.exclude_keywords):
+def matches(job: Job, jobFilter: JobFilter) -> bool:
+    if jobFilter.keywords:
+        haystack = keywordHaystack(job, jobFilter.keywordScope)
+        combine = all if jobFilter.keywordMatch == "all" else any
+        if not combine(matchesKeyword(haystack, keyword) for keyword in jobFilter.keywords):
             return False
 
-    if f.job_types and job.job_types and not any(jt in f.job_types for jt in job.job_types):
+    if jobFilter.excludeKeywords:
+        everything = keywordHaystack(job, "everywhere")
+        if any(matchesKeyword(everything, keyword) for keyword in jobFilter.excludeKeywords):
+            return False
+
+    if jobFilter.jobTypes and job.jobTypes and not set(job.jobTypes) & set(jobFilter.jobTypes):
         return False
-    if f.seniorities and job.seniority not in f.seniorities and job.seniority.value != "unknown":
+    if (
+        jobFilter.seniorities
+        and job.seniority != Seniority.UNKNOWN
+        and job.seniority not in jobFilter.seniorities
+    ):
         return False
-    if not _matches_location(job, f):
+    if jobFilter.sources and job.source not in jobFilter.sources:
         return False
-    if not _matches_recency(job, f.posted_within_days):
-        return False
-    if f.sources and job.source not in f.sources:
-        return False
-    return True
+    return matchesLocation(job, jobFilter) and matchesRecency(job, jobFilter.postedWithinDays)
 
 
-def apply_filter(jobs: list[Job], f: JobFilter) -> list[Job]:
-    filtered = [j for j in jobs if matches(j, f)]
-    if f.sort_by == "recent":
-        filtered.sort(key=lambda j: (j.posted_at or j.scraped_at), reverse=True)
-    return filtered[: f.limit]
+def applyFilter(jobs: list[Job], jobFilter: JobFilter) -> list[Job]:
+    filtered = [job for job in jobs if matches(job, jobFilter)]
+    if jobFilter.sortBy == "recent":
+        filtered.sort(key=lambda job: job.sortDate, reverse=True)
+    return filtered[: jobFilter.limit]

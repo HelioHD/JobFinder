@@ -1,19 +1,3 @@
-"""Helper compartilhado pra scrapers que precisam de browser real (Playwright).
-
-LinkedIn e Google Jobs usam JavaScript pesado / proteções anti-bot que
-quebram tentativas de raspagem direta com httpx. Pra eles montamos um
-Chromium headless por scrape e o reutilizamos via context manager.
-
-Decisões:
-  - Chromium é instalado via `python -m playwright install chromium`. Se
-    falhar ao iniciar, lançamos PlaywrightUnavailable e o ScrapeService
-    captura como erro (a fonte fica indisponível, sem derrubar o resto).
-  - O browser NÃO é mantido vivo entre scrapes — Playwright é caro em
-    memória e o JobFinder roda 1 scrape de cada vez. Custo de spin-up
-    (~1-2s) é aceitável.
-  - User agent e viewport realistas pra reduzir detecção. Sem login,
-    sem cookies persistidos.
-"""
 from __future__ import annotations
 
 import contextlib
@@ -25,20 +9,16 @@ DEFAULT_UA = (
     "Chrome/130.0.0.0 Safari/537.36"
 )
 
+BLOCKED_RESOURCES = {"image", "media", "font"}
+
 
 class PlaywrightUnavailable(RuntimeError):
-    """Disparado quando o Chromium não consegue iniciar (não instalado, etc)."""
+    pass
 
 
 @contextlib.asynccontextmanager
-async def browser_page(*, locale: str = "pt-BR") -> AsyncIterator:
-    """Abre Chromium headless + uma página configurada e fecha tudo no fim.
-
-    Uso:
-        async with browser_page() as page:
-            await page.goto("https://...")
-            html = await page.content()
-    """
+async def browserPage(*, locale: str = "pt-BR") -> AsyncIterator:
+    # A fresh browser per scrape: Playwright is memory-hungry and scrapes run one at a time.
     try:
         from playwright.async_api import async_playwright
     except ImportError as exc:
@@ -46,13 +26,13 @@ async def browser_page(*, locale: str = "pt-BR") -> AsyncIterator:
             "Playwright não está instalado (pip install playwright + playwright install chromium)."
         ) from exc
 
-    p = None
+    playwright = None
     browser = None
     context = None
     try:
-        p = await async_playwright().start()
+        playwright = await async_playwright().start()
         try:
-            browser = await p.chromium.launch(
+            browser = await playwright.chromium.launch(
                 headless=True,
                 args=[
                     "--disable-blink-features=AutomationControlled",
@@ -71,16 +51,15 @@ async def browser_page(*, locale: str = "pt-BR") -> AsyncIterator:
                 "Accept-Language": f"{locale},pt;q=0.9,en;q=0.8",
             },
         )
-        # Reduz detecção 'navigator.webdriver = true'
+        # Hides navigator.webdriver, the most common bot-detection signal.
         await context.add_init_script(
             "Object.defineProperty(navigator, 'webdriver', { get: () => undefined });"
         )
         page = await context.new_page()
-        # Bloqueia recursos pesados (imagens, fontes) pra reduzir tempo/banda
         await page.route(
             "**/*",
             lambda route: route.abort()
-            if route.request.resource_type in {"image", "media", "font"}
+            if route.request.resource_type in BLOCKED_RESOURCES
             else route.continue_(),
         )
         yield page
@@ -91,6 +70,6 @@ async def browser_page(*, locale: str = "pt-BR") -> AsyncIterator:
         if browser is not None:
             with contextlib.suppress(Exception):
                 await browser.close()
-        if p is not None:
+        if playwright is not None:
             with contextlib.suppress(Exception):
-                await p.stop()
+                await playwright.stop()

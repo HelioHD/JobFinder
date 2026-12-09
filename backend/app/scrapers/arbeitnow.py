@@ -1,22 +1,16 @@
-"""Scraper para Arbeitnow.
-
-API pública e gratuita, sem autenticação. Retorna vagas EU/DACH e
-remotas worldwide. Útil pra testar o pipeline ponta-a-ponta.
-
-Docs: https://documenter.getpostman.com/view/18545278/UVJbJdKh
-"""
 from __future__ import annotations
 
+import asyncio
+import re
 from datetime import datetime, timezone
 from typing import Any
 
 from app.models.job import Job, JobFilter, JobSource, JobType, LocationMode
-from app.scrapers.base import BaseScraper, ScrapeError
+from app.scrapers.base import BaseScraper, ScrapeError, httpClient
 
 API_URL = "https://www.arbeitnow.com/api/job-board-api"
 
-
-_TYPE_MAP = {
+TYPE_MAP = {
     "full-time": JobType.FULL_TIME,
     "fulltime": JobType.FULL_TIME,
     "part-time": JobType.PART_TIME,
@@ -31,113 +25,103 @@ _TYPE_MAP = {
 }
 
 
-def _map_types(items: list[str] | None) -> list[JobType]:
+def mapTypes(items: list[str] | None) -> list[JobType]:
     if not items:
         return []
-    out: list[JobType] = []
+    types: list[JobType] = []
     for item in items:
         key = item.lower().replace("_", "-").strip()
-        mapped = _TYPE_MAP.get(key)
-        if mapped and mapped not in out:
-            out.append(mapped)
-    return out
+        mapped = TYPE_MAP.get(key)
+        if mapped and mapped not in types:
+            types.append(mapped)
+    return types
 
 
-def _parse_timestamp(ts: Any) -> datetime | None:
+def parseTimestamp(timestamp: Any) -> datetime | None:
     try:
-        return datetime.fromtimestamp(int(ts), tz=timezone.utc)
+        return datetime.fromtimestamp(int(timestamp), tz=timezone.utc)
     except (TypeError, ValueError):
         return None
 
 
+def stripHtml(html: str) -> str:
+    if not html:
+        return ""
+    text = re.sub(r"<[^>]+>", " ", html)
+    text = re.sub(r"\s+", " ", text)
+    return text.strip()
+
+
 class ArbeitnowScraper(BaseScraper):
-    source_id = JobSource.ARBEITNOW
+    sourceId = JobSource.ARBEITNOW
     name = "Arbeitnow"
     description = "API pública gratuita com vagas EU/DACH e remotas worldwide."
 
-    async def fetch(self, f: JobFilter) -> list[Job]:
-        # A API só aceita filtros simples; pegamos páginas e filtramos depois no matcher.
-        # Quando há keywords ou filtro de localização, buscamos mais páginas
-        # porque o pós-filtro vai descartar muita coisa.
-        if f.keywords or f.location_mode != LocationMode.ANY:
-            max_pages = 4
+    async def fetch(self, jobFilter: JobFilter) -> list[Job]:
+        # The API has no useful filters, so more pages are fetched when the matcher will discard a lot.
+        if jobFilter.keywords or jobFilter.locationMode != LocationMode.ANY:
+            maxPages = 4
         else:
-            max_pages = max(1, min(3, (f.limit // 30) + 1))
+            maxPages = max(1, min(3, (jobFilter.limit // 30) + 1))
         results: list[Job] = []
 
-        # Headers extras p/ não cair em rate-limit / WAF do Arbeitnow.
-        client_kwargs = {
-            "headers": {
-                "Accept": "application/json",
-                "Referer": "https://www.arbeitnow.com/",
-            },
+        # Extra headers keep Arbeitnow's WAF / rate limiter from blocking us.
+        headers = {
+            "Accept": "application/json",
+            "Referer": "https://www.arbeitnow.com/",
         }
 
         try:
-            import asyncio
-            client = await self._client(**client_kwargs)
-            async with client:
-                for page in range(1, max_pages + 1):
+            async with httpClient(headers=headers) as client:
+                for page in range(1, maxPages + 1):
                     if page > 1:
-                        # Pequeno backoff entre páginas — o servidor é sensível.
+                        # The server is sensitive to bursts.
                         await asyncio.sleep(0.5)
-                    resp = await client.get(API_URL, params={"page": page})
-                    if resp.status_code == 403 and page > 1:
-                        # Já temos resultados das páginas anteriores; seguimos sem erro.
+                    response = await client.get(API_URL, params={"page": page})
+                    # Deep pages sometimes return 403; earlier pages are kept.
+                    if response.status_code == 403 and page > 1:
                         break
-                    if resp.status_code != 200:
+                    if response.status_code != 200:
                         raise ScrapeError(
-                            self.source_id,
-                            f"HTTP {resp.status_code} na página {page}",
+                            self.sourceId,
+                            f"HTTP {response.status_code} na página {page}",
                         )
-                    payload = resp.json()
+                    payload = response.json()
                     data = payload.get("data") or []
                     if not data:
                         break
                     for raw in data:
-                        job = self._parse_job(raw)
+                        job = self.parseJob(raw)
                         if job:
                             results.append(job)
         except ScrapeError:
             raise
         except Exception as exc:  # noqa: BLE001
-            raise ScrapeError(self.source_id, f"Erro ao buscar: {exc}") from exc
+            raise ScrapeError(self.sourceId, f"Erro ao buscar: {exc}") from exc
 
-        # Pre-filtragem rápida por modo remoto (economiza trabalho do matcher).
-        if f.location_mode == LocationMode.REMOTE_WORLDWIDE:
-            results = [j for j in results if j.is_remote]
+        if jobFilter.locationMode == LocationMode.REMOTE_WORLDWIDE:
+            results = [job for job in results if job.isRemote]
 
         return results
 
-    def _parse_job(self, raw: dict[str, Any]) -> Job | None:
+    def parseJob(self, raw: dict[str, Any]) -> Job | None:
         url = raw.get("url") or ""
         if not url:
             return None
         try:
             return Job(
-                id=Job.make_id(self.source_id, url),
-                source=self.source_id,
+                id=Job.makeId(self.sourceId, url),
+                source=self.sourceId,
                 title=raw.get("title") or "",
                 company=raw.get("company_name") or "",
                 location=raw.get("location") or "",
-                is_remote=bool(raw.get("remote")),
-                job_types=_map_types(raw.get("job_types")),
-                description_html=raw.get("description") or "",
-                description=_strip_html(raw.get("description") or ""),
+                isRemote=bool(raw.get("remote")),
+                jobTypes=mapTypes(raw.get("job_types")),
+                descriptionHtml=raw.get("description") or "",
+                description=stripHtml(raw.get("description") or ""),
                 url=url,
-                tags=[t for t in (raw.get("tags") or []) if isinstance(t, str)],
-                posted_at=_parse_timestamp(raw.get("created_at")),
+                tags=[tag for tag in (raw.get("tags") or []) if isinstance(tag, str)],
+                postedAt=parseTimestamp(raw.get("created_at")),
             )
-        except Exception:  # noqa: BLE001 — se um item específico falhar, pula
+        except Exception:  # noqa: BLE001
             return None
-
-
-def _strip_html(html: str) -> str:
-    """Remove tags HTML de forma rasteira (boa o suficiente pra busca textual)."""
-    if not html:
-        return ""
-    import re
-
-    text = re.sub(r"<[^>]+>", " ", html)
-    text = re.sub(r"\s+", " ", text)
-    return text.strip()

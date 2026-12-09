@@ -1,4 +1,3 @@
-"""Configuração central carregada de variáveis de ambiente / .env."""
 from __future__ import annotations
 
 import os
@@ -13,23 +12,23 @@ load_dotenv(BACKEND_DIR / ".env")
 
 class Settings:
     def __init__(self) -> None:
-        self.gmail_user: str = os.getenv("GMAIL_USER", "").strip()
-        self.gmail_app_password: str = os.getenv("GMAIL_APP_PASSWORD", "").strip()
-        self.default_recipient: str = os.getenv("DEFAULT_RECIPIENT", "").strip()
+        self.gmailUser: str = os.getenv("GMAIL_USER", "").strip()
+        self.gmailAppPassword: str = os.getenv("GMAIL_APP_PASSWORD", "").strip()
+        self.defaultRecipient: str = os.getenv("DEFAULT_RECIPIENT", "").strip()
 
-        raw_origins = os.getenv("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173")
-        self.cors_origins: list[str] = [o.strip() for o in raw_origins.split(",") if o.strip()]
+        rawOrigins = os.getenv("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173")
+        self.corsOrigins: list[str] = [origin.strip() for origin in rawOrigins.split(",") if origin.strip()]
 
-        data_dir_raw = os.getenv("DATA_DIR", "data")
-        data_path = Path(data_dir_raw)
-        self.data_dir: Path = data_path if data_path.is_absolute() else (BACKEND_DIR / data_path)
-        self.data_dir.mkdir(parents=True, exist_ok=True)
+        dataPath = Path(os.getenv("DATA_DIR", "data"))
+        self.dataDir: Path = dataPath if dataPath.is_absolute() else BACKEND_DIR / dataPath
+        self.dataDir.mkdir(parents=True, exist_ok=True)
+        self.databasePath: Path = self.dataDir / "jobfinder.db"
 
     @property
-    def email_configured(self) -> bool:
-        return bool(self.gmail_user and self.gmail_app_password)
+    def emailConfigured(self) -> bool:
+        return bool(self.gmailUser and self.gmailAppPassword)
 
 
 @lru_cache(maxsize=1)
-def get_settings() -> Settings:
+def getSettings() -> Settings:
     return Settings()

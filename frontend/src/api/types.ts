@@ -1,5 +1,3 @@
-// Tipos espelhados do backend Pydantic. Manter em sync com app/models/job.py.
-
 export type JobType =
   | 'full_time'
   | 'part_time'
@@ -33,8 +31,12 @@ export type JobSource =
   | 'vagas_com'
   | 'trampos'
   | 'weworkremotely'
-  | 'github_hn'
   | 'indeed'
+
+export interface JobListing {
+  source: JobSource
+  url: string
+}
 
 export interface Job {
   id: string
@@ -42,16 +44,17 @@ export interface Job {
   title: string
   company: string
   location: string
-  is_remote: boolean
-  job_types: JobType[]
+  isRemote: boolean
+  jobTypes: JobType[]
   seniority: Seniority
   description: string
-  description_html: string
+  descriptionHtml: string
   url: string
   tags: string[]
-  salary_text: string | null
-  posted_at: string | null
-  scraped_at: string
+  salaryText: string | null
+  postedAt: string | null
+  scrapedAt: string
+  alsoOn: JobListing[]
 }
 
 export type KeywordMatch = 'any' | 'all'
@@ -59,24 +62,24 @@ export type KeywordScope = 'title_only' | 'title_or_short' | 'everywhere'
 
 export interface JobFilter {
   keywords: string[]
-  keyword_match: KeywordMatch
-  keyword_scope: KeywordScope
-  exclude_keywords: string[]
-  job_types: JobType[]
-  location_mode: LocationMode
+  keywordMatch: KeywordMatch
+  keywordScope: KeywordScope
+  excludeKeywords: string[]
+  jobTypes: JobType[]
+  locationMode: LocationMode
   region: string | null
   seniorities: Seniority[]
-  min_salary: number | null
-  posted_within_days: number | null
+  minSalary: number | null
+  postedWithinDays: number | null
   sources: JobSource[]
-  sort_by: 'recent' | 'relevance'
+  sortBy: 'recent' | 'relevance'
   limit: number
 }
 
 export interface ScrapeResult {
-  total_found: number
-  new_jobs: number
-  sources_used: JobSource[]
+  totalFound: number
+  newJobs: number
+  sourcesUsed: JobSource[]
   jobs: Job[]
   errors: string[]
 }
@@ -95,85 +98,95 @@ export interface JobsListResponse {
   items: Job[]
 }
 
-// ----- Filtros salvos / alertas -----
-
 export type AlertFrequency = 'hourly' | 'every_4h' | 'daily' | 'weekly'
 
 export interface SavedFilter {
   id: string
   name: string
   filter: JobFilter
-  alert_enabled: boolean
-  alert_frequency: AlertFrequency
-  recipient_email: string | null
-  only_new: boolean
-  last_run_at: string | null
-  last_email_at: string | null
-  last_run_status: string | null
-  total_emails_sent: number
-  created_at: string
-  updated_at: string
+  alertEnabled: boolean
+  alertFrequency: AlertFrequency
+  recipientEmail: string | null
+  onlyNew: boolean
+  lastRunAt: string | null
+  lastEmailAt: string | null
+  lastRunStatus: string | null
+  totalEmailsSent: number
+  createdAt: string
+  updatedAt: string
 }
 
 export interface SavedFilterCreate {
   name: string
   filter: JobFilter
-  alert_enabled: boolean
-  alert_frequency: AlertFrequency
-  recipient_email?: string | null
-  only_new: boolean
+  alertEnabled: boolean
+  alertFrequency: AlertFrequency
+  recipientEmail?: string | null
+  onlyNew: boolean
 }
 
 export interface SavedFilterUpdate {
   name?: string
   filter?: JobFilter
-  alert_enabled?: boolean
-  alert_frequency?: AlertFrequency
-  recipient_email?: string | null
-  only_new?: boolean
+  alertEnabled?: boolean
+  alertFrequency?: AlertFrequency
+  recipientEmail?: string | null
+  onlyNew?: boolean
 }
 
 export interface FilterRunResult {
-  filter_id: string
-  filter_name: string
-  total_found: number
-  new_jobs_for_filter: number
+  filterId: string
+  filterName: string
+  totalFound: number
+  newJobsForFilter: number
   emailed: boolean
-  email_recipient: string | null
+  emailRecipient: string | null
   errors: string[]
-  ran_at: string
+  ranAt: string
 }
 
-// ----- Settings -----
+export interface ScheduledJob {
+  id: string
+  name: string
+  nextRunTime: string | null
+}
 
 export interface SettingsStatus {
   email: {
     configured: boolean
     user: string
-    masked_password: string
-    default_recipient: string
-    smtp_host: string
-    smtp_port: number
+    maskedPassword: string
+    defaultRecipient: string
+    smtpHost: string
+    smtpPort: number
   }
   scheduler: {
     running: boolean
-    scheduled_jobs: { id: string; name: string; next_run_time: string | null }[]
+    scheduledJobs: ScheduledJob[]
   }
+}
+
+export interface HealthStatus {
+  status: string
+  version: string
+  emailConfigured: boolean
+  schedulerRunning: boolean
+  registeredSources: string[]
 }
 
 export const DEFAULT_FILTER: JobFilter = {
   keywords: [],
-  keyword_match: 'any',
-  keyword_scope: 'title_or_short',
-  exclude_keywords: [],
-  job_types: [],
-  location_mode: 'any',
+  keywordMatch: 'any',
+  keywordScope: 'title_or_short',
+  excludeKeywords: [],
+  jobTypes: [],
+  locationMode: 'any',
   region: null,
   seniorities: [],
-  min_salary: null,
-  posted_within_days: null,
+  minSalary: null,
+  postedWithinDays: null,
   sources: [],
-  sort_by: 'recent',
+  sortBy: 'recent',
   limit: 50,
 }
 
@@ -187,8 +200,6 @@ export const KEYWORD_SCOPE_LABELS: Record<KeywordScope, string> = {
   title_or_short: 'Título, tags e início da descrição',
   everywhere: 'Em qualquer parte da vaga (mais permissivo)',
 }
-
-// ----- Labels em português pra UI -----
 
 export const JOB_TYPE_LABELS: Record<JobType, string> = {
   full_time: 'Full-time',
@@ -226,7 +237,6 @@ export const SOURCE_LABELS: Record<JobSource, string> = {
   vagas_com: 'Vagas.com',
   trampos: 'Trampos.co',
   weworkremotely: 'We Work Remotely',
-  github_hn: 'GitHub/HN',
   indeed: 'Indeed Brasil',
 }
 

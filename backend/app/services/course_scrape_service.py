@@ -1,49 +1,34 @@
-"""Orquestra os scrapers de curso configurados e aplica filtragem/persistência.
-
-Espelha `scrape_service.py` (domínio de vagas).
-"""
 from __future__ import annotations
 
 import asyncio
 
 from app.models.course import Course, CourseFilter, CourseScrapeResult, CourseSource
-from app.scrapers.course_base import CourseScrapeError, course_registry
-from app.services import course_storage
-from app.services.course_matcher import apply_filter
+from app.scrapers.course_base import CourseScrapeError, courseRegistry
+from app.services import storage
+from app.services.course_matcher import applyFilter
 
 
-async def run_course_scrape(f: CourseFilter, *, persist: bool = True) -> CourseScrapeResult:
-    scrapers = course_registry.selected(f.sources)
+async def runCourseScrape(courseFilter: CourseFilter) -> CourseScrapeResult:
+    scrapers = courseRegistry.selected(courseFilter.sources)
     if not scrapers:
-        return CourseScrapeResult(total_found=0, new_courses=0, sources_used=[], courses=[])
+        return CourseScrapeResult(totalFound=0, newCourses=0, sourcesUsed=[], courses=[])
 
-    tasks = [scraper.fetch(f) for scraper in scrapers]
-    results = await asyncio.gather(*tasks, return_exceptions=True)
+    results = await asyncio.gather(*(scraper.fetch(courseFilter) for scraper in scrapers), return_exceptions=True)
 
-    all_courses: list[Course] = []
+    scraped: list[Course] = []
     errors: list[str] = []
-    sources_used: list[CourseSource] = []
-
+    sourcesUsed: list[CourseSource] = []
     for scraper, result in zip(scrapers, results):
         if isinstance(result, CourseScrapeError):
             errors.append(str(result))
-            continue
-        if isinstance(result, Exception):
-            errors.append(f"[{scraper.source_id.value}] erro inesperado: {result}")
-            continue
-        sources_used.append(scraper.source_id)
-        all_courses.extend(result)
+        elif isinstance(result, Exception):
+            errors.append(f"[{scraper.sourceId.value}] erro inesperado: {result}")
+        else:
+            sourcesUsed.append(scraper.sourceId)
+            scraped.extend(result)
 
-    filtered = apply_filter(all_courses, f)
-
-    new_count = 0
-    if persist and filtered:
-        _, new_count = course_storage.upsert_courses(filtered)
-
+    filtered = applyFilter(scraped, courseFilter)
+    newCourses = storage.upsertCourses(filtered)
     return CourseScrapeResult(
-        total_found=len(filtered),
-        new_courses=new_count,
-        sources_used=sources_used,
-        courses=filtered,
-        errors=errors,
+        totalFound=len(filtered), newCourses=newCourses, sourcesUsed=sourcesUsed, courses=filtered, errors=errors
     )

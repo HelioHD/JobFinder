@@ -1,46 +1,12 @@
-"""Scraper para Trampos.co (https://trampos.co).
-
-Trampos é uma SPA Ember mas pra SEO/noscript ele incorpora um bloco
-JavaScript com TODAS as vagas pré-renderizadas:
-
-    window.initialLoad = function(store) {
-      return {
-        config: {
-          highlighted_opportunities: [...],
-          opportunity_groups: [
-            { name: "mais recentes!", opportunities: [...] },
-            ...
-          ],
-          ...
-        }
-      };
-    }
-
-Cada `opportunity` tem o suficiente pra montar um Job:
-  id, name, type_name, type_slug, category_name, category_slug,
-  company_name, state, city, home_office, published_at
-
-URL pública da vaga: https://trampos.co/oportunidades/{id}
-
-Estratégia:
-  - Buscar a página de listagem por categoria/slug (`/oportunidades`)
-    ou por categoria (`/oportunidades/categoria/{slug}`).
-  - Extrair o JSON via regex.
-  - Achatar `highlighted_opportunities` + todas as listas de
-    `opportunity_groups[].opportunities`.
-
-Sem dependência externa pesada — basta httpx + json + regex.
-"""
 from __future__ import annotations
 
 import json
-import re
-import unicodedata
 from datetime import datetime
 from typing import Any, Iterable, Optional
 
 from app.models.job import Job, JobFilter, JobSource, JobType, LocationMode
-from app.scrapers.base import BaseScraper, ScrapeError
+from app.scrapers.base import BaseScraper, ScrapeError, httpClient
+from app.services.dedup import stripAccents
 
 BASE_URL = "https://trampos.co"
 
@@ -55,7 +21,6 @@ CATEGORY_SLUGS: list[str] = [
     "comercial",
 ]
 
-# Mapeia type_slug do Trampos -> JobType
 TYPE_MAP: dict[str, JobType] = {
     "emprego": JobType.FULL_TIME,
     "estagio": JobType.INTERNSHIP,
@@ -65,7 +30,6 @@ TYPE_MAP: dict[str, JobType] = {
     "pj": JobType.CONTRACT,
 }
 
-# UF -> abreviação 2 letras
 UF_NAMES: dict[str, str] = {
     "ac": "AC", "al": "AL", "am": "AM", "ap": "AP", "ba": "BA",
     "ce": "CE", "df": "DF", "es": "ES", "go": "GO", "ma": "MA",
@@ -75,72 +39,56 @@ UF_NAMES: dict[str, str] = {
     "sp": "SP", "to": "TO",
 }
 
-# Captura: window.initialLoad = function(store) { return { config: {...} }; }
-INITIAL_LOAD_RE = re.compile(
-    r"return\s*\{\s*config:\s*(\{.*?\})\s*\}\s*;?\s*\}",
-    re.DOTALL,
-)
 
-
-def _strip_accents(text: str) -> str:
-    nfkd = unicodedata.normalize("NFKD", text or "")
-    return "".join(ch for ch in nfkd if not unicodedata.combining(ch))
-
-
-def _resolve_uf(region: Optional[str]) -> Optional[str]:
+def resolveUf(region: Optional[str]) -> Optional[str]:
     if not region:
         return None
-    raw = _strip_accents(region.lower()).strip()
-    for token in raw.replace("/", " ").replace("-", " ").replace(",", " ").split():
+    plain = stripAccents(region.lower()).strip()
+    for token in plain.replace("/", " ").replace("-", " ").replace(",", " ").split():
         if len(token) == 2 and token.upper() in UF_NAMES.values():
             return token.upper()
     return None
 
 
-def _balanced_json(text: str, start: int) -> Optional[str]:
-    """Extrai o objeto JSON balanceando chaves (a regex sozinha falha em
-    aninhados profundos). Recebe o índice de uma '{' e devolve até a '}' par.
-    Retorna None se não fechar."""
+def balancedJson(text: str, start: int) -> Optional[str]:
+    # Brace counting instead of a regex: the embedded config is deeply nested.
     depth = 0
-    in_str = False
-    escape = False
-    i = start
-    while i < len(text):
-        ch = text[i]
-        if in_str:
-            if escape:
-                escape = False
-            elif ch == "\\":
-                escape = True
-            elif ch == '"':
-                in_str = False
+    inString = False
+    escaped = False
+    index = start
+    while index < len(text):
+        char = text[index]
+        if inString:
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == '"':
+                inString = False
         else:
-            if ch == '"':
-                in_str = True
-            elif ch == "{":
+            if char == '"':
+                inString = True
+            elif char == "{":
                 depth += 1
-            elif ch == "}":
+            elif char == "}":
                 depth -= 1
                 if depth == 0:
-                    return text[start : i + 1]
-        i += 1
+                    return text[start : index + 1]
+        index += 1
     return None
 
 
-def _extract_initial_config(html: str) -> Optional[dict[str, Any]]:
-    """Localiza `window.initialLoad` e devolve o objeto `config`."""
-    marker = "window.initialLoad"
-    idx = html.find(marker)
-    if idx < 0:
+def extractInitialConfig(html: str) -> Optional[dict[str, Any]]:
+    markerIndex = html.find("window.initialLoad")
+    if markerIndex < 0:
         return None
-    # Avança até o primeiro 'config:' depois desse marker
-    cfg_idx = html.find("config:", idx)
-    if cfg_idx < 0:
+    configIndex = html.find("config:", markerIndex)
+    if configIndex < 0:
         return None
-    brace = html.find("{", cfg_idx)
+    brace = html.find("{", configIndex)
     if brace < 0:
         return None
-    raw = _balanced_json(html, brace)
+    raw = balancedJson(html, brace)
     if not raw:
         return None
     try:
@@ -149,7 +97,7 @@ def _extract_initial_config(html: str) -> Optional[dict[str, Any]]:
         return None
 
 
-def _norm_state(value: Any) -> str:
+def normalizeState(value: Any) -> str:
     if not value or not isinstance(value, str):
         return ""
     if len(value) == 2 and value.upper() in UF_NAMES.values():
@@ -157,37 +105,33 @@ def _norm_state(value: Any) -> str:
     return value
 
 
-def _location_text(state: Any, city: Any, home_office: bool) -> str:
-    if home_office:
+def locationText(state: Any, city: Any, homeOffice: bool) -> str:
+    if homeOffice:
         return "Home Office (BR)"
-    state_norm = _norm_state(state) if state else ""
+    stateNorm = normalizeState(state) if state else ""
     parts: list[str] = []
-    # No JSON do Trampos `city` muitas vezes vem como o nome da empresa
-    # quando não tem cidade real. Heurística: só usa se contém letra
-    # minúscula (cidade real geralmente vem 'São Paulo', 'Belo Horizonte'…).
-    if isinstance(city, str) and city and not city.isupper() and not state_norm == city:
+    # When there is no real city, Trampos often puts the company name (uppercase) in `city`.
+    if isinstance(city, str) and city and not city.isupper() and not stateNorm == city:
         parts.append(city.strip())
-    if state_norm:
-        parts.append(state_norm)
+    if stateNorm:
+        parts.append(stateNorm)
     return " / ".join(parts) if parts else ""
 
 
-def _flatten_unique(value: Any) -> str:
-    """type_name/category_name vêm às vezes como string, às vezes lista."""
+def flattenUnique(value: Any) -> str:
     if isinstance(value, list):
-        return ", ".join(str(x) for x in value if x)
+        return ", ".join(str(item) for item in value if item)
     if isinstance(value, str):
         return value
     return ""
 
 
-def _parse_published(value: Any) -> Optional[datetime]:
+def parsePublished(value: Any) -> Optional[datetime]:
     if not isinstance(value, str):
         return None
     raw = value.strip()
     if not raw:
         return None
-    # Formato ISO com tz: 2026-04-27T17:40:06Z ou +0000 ou -03:00
     try:
         return datetime.fromisoformat(raw.replace("Z", "+00:00"))
     except ValueError:
@@ -196,134 +140,112 @@ def _parse_published(value: Any) -> Optional[datetime]:
 
 
 class TramposScraper(BaseScraper):
-    source_id = JobSource.TRAMPOS
+    sourceId = JobSource.TRAMPOS
     name = "Trampos.co"
     description = "Portal BR de vagas em comunicação e tech (JSON embutido na página)."
 
-    async def fetch(self, f: JobFilter) -> list[Job]:
-        # Trampos é majoritariamente brasileiro. Se o usuário pediu remoto
-        # mundo, ainda valemos a pena (vagas BR remotas são úteis), mas
-        # precisamos avisar que não cobre worldwide além do Brasil.
+    async def fetch(self, jobFilter: JobFilter) -> list[Job]:
         results: list[Job] = []
-        seen_ids: set[str] = set()
-        urls = self._build_urls(f)
+        seenIds: set[str] = set()
+        urls = self.buildUrls(jobFilter)
 
         try:
-            client = await self._client()
-            async with client:
+            async with httpClient() as client:
                 for url in urls:
                     try:
-                        r = await client.get(url)
+                        response = await client.get(url)
                     except Exception:
                         continue
-                    if r.status_code != 200:
+                    if response.status_code != 200:
                         continue
-                    cfg = _extract_initial_config(r.text)
-                    if not cfg:
+                    config = extractInitialConfig(response.text)
+                    if not config:
                         continue
-                    for raw in self._iter_opportunities(cfg):
-                        job = self._parse_opportunity(raw, f)
+                    for raw in self.iterOpportunities(config):
+                        job = self.parseOpportunity(raw, jobFilter)
                         if not job:
                             continue
-                        if job.id in seen_ids:
+                        if job.id in seenIds:
                             continue
-                        seen_ids.add(job.id)
+                        seenIds.add(job.id)
                         results.append(job)
         except Exception as exc:  # noqa: BLE001
-            raise ScrapeError(self.source_id, f"Erro ao buscar: {exc}") from exc
+            raise ScrapeError(self.sourceId, f"Erro ao buscar: {exc}") from exc
 
         return results
 
-    def _build_urls(self, f: JobFilter) -> list[str]:
+    def buildUrls(self, jobFilter: JobFilter) -> list[str]:
         urls: list[str] = []
-        if f.location_mode == LocationMode.REMOTE_BRAZIL:
+        if jobFilter.locationMode == LocationMode.REMOTE_BRAZIL:
             urls.append(f"{BASE_URL}/oportunidades/home-office")
         urls.append(f"{BASE_URL}/oportunidades/categoria/ti")
         urls.append(f"{BASE_URL}/oportunidades/categoria/dados")
         urls.append(f"{BASE_URL}/oportunidades/categoria/produto")
         urls.append(f"{BASE_URL}/oportunidades")
-        # Dedup mantendo ordem
-        seen: set[str] = set()
-        unique: list[str] = []
-        for u in urls:
-            if u in seen:
-                continue
-            seen.add(u)
-            unique.append(u)
-        return unique
+        return list(dict.fromkeys(urls))
 
-    def _iter_opportunities(self, cfg: dict[str, Any]) -> Iterable[dict[str, Any]]:
-        for item in cfg.get("highlighted_opportunities") or []:
+    def iterOpportunities(self, config: dict[str, Any]) -> Iterable[dict[str, Any]]:
+        for item in config.get("highlighted_opportunities") or []:
             if isinstance(item, dict):
                 yield item
-        for grp in cfg.get("opportunity_groups") or []:
-            if not isinstance(grp, dict):
+        for group in config.get("opportunity_groups") or []:
+            if not isinstance(group, dict):
                 continue
-            for item in grp.get("opportunities") or []:
+            for item in group.get("opportunities") or []:
                 if isinstance(item, dict):
                     yield item
 
-    def _parse_opportunity(self, raw: dict[str, Any], f: JobFilter) -> Optional[Job]:
-        op_id = raw.get("id")
-        if op_id is None:
+    def parseOpportunity(self, raw: dict[str, Any], jobFilter: JobFilter) -> Optional[Job]:
+        opportunityId = raw.get("id")
+        if opportunityId is None:
             return None
-        url = f"{BASE_URL}/oportunidades/{op_id}"
+        url = f"{BASE_URL}/oportunidades/{opportunityId}"
         name = (raw.get("name") or "").strip()
         if not name:
             return None
         title = name.title() if name == name.lower() else name
 
-        company_field = raw.get("company_name")
-        if isinstance(company_field, list):
+        companyField = raw.get("company_name")
+        if isinstance(companyField, list):
             company = next(
-                (str(x).strip() for x in company_field if x),
+                (str(item).strip() for item in companyField if item),
                 "Empresa não informada",
             )
         else:
-            company = str(company_field or "Empresa não informada").strip()
+            company = str(companyField or "Empresa não informada").strip()
 
-        type_slug = (raw.get("type_slug") or "").lower()
-        job_type = TYPE_MAP.get(type_slug, JobType.FULL_TIME)
-        types = [job_type]
+        typeSlug = (raw.get("type_slug") or "").lower()
+        jobType = TYPE_MAP.get(typeSlug, JobType.FULL_TIME)
 
-        is_remote = bool(raw.get("home_office"))
-        if f.location_mode == LocationMode.REMOTE_BRAZIL and not is_remote:
+        isRemote = bool(raw.get("home_office"))
+        if jobFilter.locationMode == LocationMode.REMOTE_BRAZIL and not isRemote:
             return None
 
-        location = _location_text(raw.get("state"), raw.get("city"), is_remote)
-        # Filtro de região server-side (best-effort)
-        if f.location_mode in (LocationMode.ON_SITE_REGION, LocationMode.HYBRID_REGION):
-            target_uf = _resolve_uf(f.region)
-            if target_uf:
-                cur_uf = _norm_state(raw.get("state"))
-                if cur_uf and cur_uf != target_uf:
+        location = locationText(raw.get("state"), raw.get("city"), isRemote)
+        if jobFilter.wantsRegion:
+            targetUf = resolveUf(jobFilter.region)
+            if targetUf:
+                currentUf = normalizeState(raw.get("state"))
+                if currentUf and currentUf != targetUf:
                     return None
 
-        type_name = _flatten_unique(raw.get("type_name"))
-        category = _flatten_unique(raw.get("category_name"))
-        tags = [t for t in (type_name, category) if t]
+        typeName = flattenUnique(raw.get("type_name"))
+        category = flattenUnique(raw.get("category_name"))
+        tags = [tag for tag in (typeName, category) if tag]
 
-        published_at = _parse_published(raw.get("published_at"))
-
-        description_parts: list[str] = []
-        if type_name:
-            description_parts.append(type_name)
-        if category:
-            description_parts.append(category)
-        if location:
-            description_parts.append(location)
-        description = " — ".join(description_parts) or title
+        descriptionParts = [part for part in (typeName, category, location) if part]
+        description = " — ".join(descriptionParts) or title
 
         return Job(
-            id=Job.make_id(self.source_id, url),
-            source=self.source_id,
+            id=Job.makeId(self.sourceId, url),
+            source=self.sourceId,
             title=title,
             company=company,
             location=location,
-            is_remote=is_remote,
-            job_types=types,
+            isRemote=isRemote,
+            jobTypes=[jobType],
             description=description,
             url=url,
             tags=tags,
-            posted_at=published_at,
+            postedAt=parsePublished(raw.get("published_at")),
         )

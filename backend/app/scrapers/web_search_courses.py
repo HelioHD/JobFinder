@@ -1,24 +1,3 @@
-"""Scraper de busca orgânica no Google (não confundir com o widget morto de
-Google Jobs — este usa o Google normal, `google.com/search?q=...`).
-
-Cobre exatamente o que Udemy e o dataset curado não cobrem: instituições
-de pós-graduação/faculdade que nenhum catálogo fechado lista. Testado
-manualmente em 2026-08-30 (mesma técnica usada pro Indeed em app/scrapers/
-indeed.py) — uma busca por "pós-graduação EAD segurança da informação
-cibersegurança" devolveu Senac, Cruzeiro do Sul Virtual, IESB, PUC Minas,
-Estácio, Mackenzie, XP Educação, UNINASSAU — nenhuma delas estava no
-dataset curado.
-
-Trade-off: sem preço nem confirmação de certificado estruturados (fica
-`None` = desconhecido; ver `course_matcher.py` pra como isso é tratado no
-filtro — não exclui, mas o card mostra "verificar no site").
-
-Mecânica:
-  GET https://www.google.com/search?q=<query>&hl=pt-BR&gl=br&num=20
-  Cada resultado: <h3> (título) dentro de um <a href="/goto?url=...">
-  (link ofuscado — resolvido com um fetch extra pra pegar a URL real) e,
-  no mesmo bloco, `span.VuuXrf` (nome do provedor/site).
-"""
 from __future__ import annotations
 
 import asyncio
@@ -31,8 +10,7 @@ logger = logging.getLogger(__name__)
 
 GOOGLE_BASE = "https://www.google.com"
 
-# Só aplicado quando exatamente 1 tipo está selecionado — evita over-narrow
-# quando o usuário deixa "qualquer tipo" ou seleciona vários.
+# Only applied when exactly one type is selected, to avoid over-narrowing the query.
 TYPE_QUERY_HINTS: dict[CourseType, str] = {
     CourseType.CERTIFICATION: "certificação",
     CourseType.COURSE: "curso online",
@@ -43,21 +21,22 @@ TYPE_QUERY_HINTS: dict[CourseType, str] = {
 MAX_RESULTS = 6
 
 
-def _infer_type_from_title(title: str) -> CourseType:
-    """Usado só quando o filtro não restringe a 1 tipo (senão o resultado
-    poderia ser excluído à toa por um `course_type` chutado errado)."""
-    norm = title.lower()
-    if any(k in norm for k in ("pós-gradua", "pos-gradua", "mba", "especializa")):
+def inferTypeFromTitle(title: str) -> CourseType:
+    normalized = title.lower()
+    if any(hint in normalized for hint in ("pós-gradua", "pos-gradua", "mba", "especializa")):
         return CourseType.POSTGRAD
-    if any(k in norm for k in ("certifica", "certification")):
+    if any(hint in normalized for hint in ("certifica", "certification")):
         return CourseType.CERTIFICATION
-    if any(k in norm for k in ("graduação", "graduacao", "bacharel", "tecnólogo", "tecnologo", "licenciatura")):
+    if any(
+        hint in normalized
+        for hint in ("graduação", "graduacao", "bacharel", "tecnólogo", "tecnologo", "licenciatura")
+    ):
         return CourseType.COLLEGE
     return CourseType.COURSE
 
 
 class WebSearchCourseScraper(BaseCourseScraper):
-    source_id = CourseSource.WEB_SEARCH
+    sourceId = CourseSource.WEB_SEARCH
     name = "Busca no Google"
     description = (
         "Busca orgânica no Google — cobre instituições de pós-graduação/"
@@ -67,24 +46,23 @@ class WebSearchCourseScraper(BaseCourseScraper):
         "rate-limit do Google sob uso pesado — nesse caso volta vazia."
     )
 
-    async def fetch(self, f: CourseFilter) -> list[Course]:
-        if not f.keywords:
+    async def fetch(self, courseFilter: CourseFilter) -> list[Course]:
+        if not courseFilter.keywords:
             return []
-        # "curso" já é bem coberto (e mais rápido) pela Udemy — só vale a
-        # latência/risco de rate-limit desta fonte quando o usuário quer
-        # certificação/pós/faculdade (ou não restringiu o tipo).
-        if f.course_types == [CourseType.COURSE]:
+        # Plain courses are covered faster by Udemy; only pay this source's latency for other types.
+        if courseFilter.courseTypes == [CourseType.COURSE]:
             return []
 
-        from scrapling.fetchers import AsyncStealthySession
         from urllib.parse import quote_plus
 
-        query_terms = list(f.keywords)[:4]
-        if len(f.course_types) == 1:
-            hint = TYPE_QUERY_HINTS.get(f.course_types[0])
+        from scrapling.fetchers import AsyncStealthySession
+
+        queryTerms = list(courseFilter.keywords)[:4]
+        if len(courseFilter.courseTypes) == 1:
+            hint = TYPE_QUERY_HINTS.get(courseFilter.courseTypes[0])
             if hint:
-                query_terms.append(hint)
-        query = " ".join(query_terms)
+                queryTerms.append(hint)
+        query = " ".join(queryTerms)
         url = f"{GOOGLE_BASE}/search?q={quote_plus(query)}&hl=pt-BR&gl=br&num=20"
 
         results: list[Course] = []
@@ -93,28 +71,24 @@ class WebSearchCourseScraper(BaseCourseScraper):
         try:
             async with AsyncStealthySession(headless=True, max_pages=1) as session:
                 try:
-                    resp = await session.fetch(
-                        url, network_idle=True, timeout=25000, block_ads=True
-                    )
+                    response = await session.fetch(url, network_idle=True, timeout=25000, block_ads=True)
                 except Exception as exc:  # noqa: BLE001
-                    raise CourseScrapeError(
-                        self.source_id, f"Falha na busca '{query}': {exc}"
-                    ) from exc
+                    raise CourseScrapeError(self.sourceId, f"Falha na busca '{query}': {exc}") from exc
 
-                if resp.status != 200:
+                if response.status != 200:
                     return []
 
-                for h3 in resp.css("h3")[:MAX_RESULTS]:
-                    parsed = self._extract_result(h3)
+                for heading in response.css("h3")[:MAX_RESULTS]:
+                    parsed = self.extractResult(heading)
                     if not parsed:
                         continue
-                    title, goto_path, provider = parsed
+                    title, gotoPath, provider = parsed
 
-                    real_url = await self._resolve_redirect(session, goto_path)
-                    if not real_url:
+                    realUrl = await self.resolveRedirect(session, gotoPath)
+                    if not realUrl:
                         continue
 
-                    course = self._build_course(title, real_url, provider, f)
+                    course = self.buildCourse(title, realUrl, provider, courseFilter)
                     if course.id in seen:
                         continue
                     seen.add(course.id)
@@ -123,16 +97,16 @@ class WebSearchCourseScraper(BaseCourseScraper):
         except CourseScrapeError:
             raise
         except Exception as exc:  # noqa: BLE001
-            raise CourseScrapeError(self.source_id, f"Erro ao buscar: {exc}") from exc
+            raise CourseScrapeError(self.sourceId, f"Erro ao buscar: {exc}") from exc
 
         return results
 
-    def _extract_result(self, h3):  # noqa: ANN001
-        title = h3.get_all_text().strip()
+    def extractResult(self, heading):  # noqa: ANN001, ANN201
+        title = heading.get_all_text().strip()
         if not title or title.lower().startswith("ai mode reply"):
             return None
 
-        node = h3
+        node = heading
         href = None
         for _ in range(6):
             node = node.parent
@@ -141,57 +115,55 @@ class WebSearchCourseScraper(BaseCourseScraper):
             if node.tag == "a":
                 href = node.attrib.get("href")
                 break
+        # Google obfuscates result links as /goto?url=...; they are resolved with an extra fetch.
         if not href or not href.startswith("/goto"):
             return None
 
         provider = None
-        block = h3
+        block = heading
         for _ in range(6):
             block = block.parent
             if block is None:
                 break
-            provs = block.css("span.VuuXrf")
-            if provs:
-                provider = provs[0].get_all_text().strip()
+            providerElements = block.css("span.VuuXrf")
+            if providerElements:
+                provider = providerElements[0].get_all_text().strip()
                 break
 
         return title, href, provider
 
-    async def _resolve_redirect(self, session, goto_path: str) -> str | None:  # noqa: ANN001
+    async def resolveRedirect(self, session, gotoPath: str) -> str | None:  # noqa: ANN001
         try:
-            resp = await session.fetch(
-                f"{GOOGLE_BASE}{goto_path}", network_idle=False, timeout=10000
-            )
-            final_url = str(resp.url)
+            response = await session.fetch(f"{GOOGLE_BASE}{gotoPath}", network_idle=False, timeout=10000)
+            finalUrl = str(response.url)
         except Exception as exc:  # noqa: BLE001
             logger.warning("Falha ao resolver redirect do Google: %s", exc)
             return None
-        if not final_url.startswith("http") or "google.com" in final_url:
+        if not finalUrl.startswith("http") or "google.com" in finalUrl:
             return None
-        return final_url
+        return finalUrl
 
-    def _build_course(self, title: str, url: str, provider: str | None, f: CourseFilter) -> Course:
+    def buildCourse(self, title: str, url: str, provider: str | None, courseFilter: CourseFilter) -> Course:
         from urllib.parse import urlparse
 
         if not provider:
             provider = urlparse(url).netloc.replace("www.", "")
 
-        if len(f.course_types) == 1:
-            # Filtro já restringe a 1 tipo (e a query foi montada com o hint
-            # certo) — usa ele direto em vez de adivinhar pelo título.
-            course_type = f.course_types[0]
+        # A single selected type also shaped the query, so trust it over guessing from the title.
+        if len(courseFilter.courseTypes) == 1:
+            courseType = courseFilter.courseTypes[0]
         else:
-            course_type = _infer_type_from_title(title)
+            courseType = inferTypeFromTitle(title)
 
         return Course(
-            id=Course.make_id(self.source_id, url),
-            source=self.source_id,
-            course_type=course_type,
+            id=Course.makeId(self.sourceId, url),
+            source=self.sourceId,
+            courseType=courseType,
             provider=provider,
             title=title,
             description=f"{title} — {provider}",
             url=url,
-            theme_tags=list(f.keywords)[:5],
+            themeTags=list(courseFilter.keywords)[:5],
             price=None,
-            has_certificate=None,
+            hasCertificate=None,
         )

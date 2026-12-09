@@ -33,7 +33,7 @@ export function CourseFilterForm({ value, onChange, onSubmit, loading, sources }
   const set = <K extends keyof CourseFilter>(key: K, v: CourseFilter[K]) =>
     onChange({ ...value, [key]: v })
 
-  const isFreeOnly = value.max_price === 0
+  const isFreeOnly = value.maxPrice === 0
 
   return (
     <Card>
@@ -65,8 +65,8 @@ export function CourseFilterForm({ value, onChange, onSubmit, loading, sources }
         <Field label="Tipo" hint="Vazio = qualquer tipo">
           <CheckboxGroup
             options={COURSE_TYPE_OPTIONS}
-            selected={value.course_types}
-            onChange={(v) => set('course_types', v)}
+            selected={value.courseTypes}
+            onChange={(v) => set('courseTypes', v)}
             columns={2}
           />
         </Field>
@@ -81,9 +81,9 @@ export function CourseFilterForm({ value, onChange, onSubmit, loading, sources }
                 type="number"
                 min={0}
                 step={50}
-                value={value.max_price ?? ''}
+                value={value.maxPrice ?? ''}
                 onChange={(e) =>
-                  set('max_price', e.target.value === '' ? null : Number(e.target.value))
+                  set('maxPrice', e.target.value === '' ? null : Number(e.target.value))
                 }
                 placeholder="sem teto"
               />
@@ -91,7 +91,7 @@ export function CourseFilterForm({ value, onChange, onSubmit, loading, sources }
                 type="button"
                 variant={isFreeOnly ? 'primary' : 'secondary'}
                 size="md"
-                onClick={() => set('max_price', 0)}
+                onClick={() => set('maxPrice', 0)}
               >
                 Grátis
               </Button>
@@ -99,8 +99,8 @@ export function CourseFilterForm({ value, onChange, onSubmit, loading, sources }
           </Field>
           <Field label="Ordenar por">
             <Select
-              value={value.sort_by}
-              onChange={(e) => set('sort_by', e.target.value as CourseSortBy)}
+              value={value.sortBy}
+              onChange={(e) => set('sortBy', e.target.value as CourseSortBy)}
             >
               {(Object.keys(COURSE_SORT_LABELS) as CourseSortBy[]).map((k) => (
                 <option key={k} value={k}>
@@ -113,9 +113,9 @@ export function CourseFilterForm({ value, onChange, onSubmit, loading, sources }
 
         <Field label="Certificado" hint="Só mostrar itens que emitem certificado">
           <CheckboxGroup
-            options={[{ value: 'require_certificate', label: 'Exigir certificado' }]}
-            selected={value.require_certificate ? ['require_certificate'] : []}
-            onChange={(v) => set('require_certificate', v.includes('require_certificate'))}
+            options={[{ value: 'requireCertificate', label: 'Exigir certificado' }]}
+            selected={value.requireCertificate ? ['requireCertificate'] : []}
+            onChange={(v) => set('requireCertificate', v.includes('requireCertificate'))}
             columns={1}
           />
         </Field>

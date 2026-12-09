@@ -1,5 +1,3 @@
-// Tipos do domínio LearnFinder. Manter em sync com app/models/course.py.
-
 export type CourseType = 'certification' | 'course' | 'postgrad' | 'college'
 
 export type CourseSource = 'udemy' | 'curated' | 'web_search'
@@ -7,18 +5,18 @@ export type CourseSource = 'udemy' | 'curated' | 'web_search'
 export interface Course {
   id: string
   source: CourseSource
-  course_type: CourseType
+  courseType: CourseType
   provider: string
   title: string
   description: string
   url: string
-  theme_tags: string[]
+  themeTags: string[]
   price: number | null
   currency: string
-  has_certificate: boolean | null
-  duration_text: string | null
+  hasCertificate: boolean | null
+  durationText: string | null
   rating: number | null
-  scraped_at: string
+  scrapedAt: string
 }
 
 export type CourseKeywordMatch = 'any' | 'all'
@@ -27,20 +25,20 @@ export type CourseSortBy = 'relevance' | 'price_asc' | 'price_desc' | 'rating_de
 
 export interface CourseFilter {
   keywords: string[]
-  keyword_match: CourseKeywordMatch
-  keyword_scope: CourseKeywordScope
-  course_types: CourseType[]
-  max_price: number | null
-  require_certificate: boolean
+  keywordMatch: CourseKeywordMatch
+  keywordScope: CourseKeywordScope
+  courseTypes: CourseType[]
+  maxPrice: number | null
+  requireCertificate: boolean
   sources: CourseSource[]
-  sort_by: CourseSortBy
+  sortBy: CourseSortBy
   limit: number
 }
 
 export interface CourseScrapeResult {
-  total_found: number
-  new_courses: number
-  sources_used: CourseSource[]
+  totalFound: number
+  newCourses: number
+  sourcesUsed: CourseSource[]
   courses: Course[]
   errors: string[]
 }
@@ -61,13 +59,13 @@ export interface CoursesListResponse {
 
 export const DEFAULT_COURSE_FILTER: CourseFilter = {
   keywords: [],
-  keyword_match: 'any',
-  keyword_scope: 'title_or_short',
-  course_types: [],
-  max_price: 0,
-  require_certificate: true,
+  keywordMatch: 'any',
+  keywordScope: 'title_or_short',
+  courseTypes: [],
+  maxPrice: 0,
+  requireCertificate: true,
   sources: [],
-  sort_by: 'relevance',
+  sortBy: 'relevance',
   limit: 50,
 }
 

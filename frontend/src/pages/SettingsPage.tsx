@@ -121,7 +121,7 @@ export function SettingsPage() {
               <div>
                 <dt className="text-xs uppercase tracking-wide text-zinc-500">Servidor</dt>
                 <dd className="text-zinc-200">
-                  {status.email.smtp_host}:{status.email.smtp_port}
+                  {status.email.smtpHost}:{status.email.smtpPort}
                 </dd>
               </div>
               <div>
@@ -130,11 +130,11 @@ export function SettingsPage() {
               </div>
               <div>
                 <dt className="text-xs uppercase tracking-wide text-zinc-500">App password</dt>
-                <dd className="font-mono text-zinc-200">{status.email.masked_password || '— vazio —'}</dd>
+                <dd className="font-mono text-zinc-200">{status.email.maskedPassword || '— vazio —'}</dd>
               </div>
               <div>
                 <dt className="text-xs uppercase tracking-wide text-zinc-500">Destinatário padrão</dt>
-                <dd className="text-zinc-200">{status.email.default_recipient || '— vazio —'}</dd>
+                <dd className="text-zinc-200">{status.email.defaultRecipient || '— vazio —'}</dd>
               </div>
             </dl>
           )}
@@ -147,7 +147,7 @@ export function SettingsPage() {
                   type="email"
                   value={testTo}
                   onChange={(e) => setTestTo(e.target.value)}
-                  placeholder={status?.email.default_recipient || 'voce@email.com'}
+                  placeholder={status?.email.defaultRecipient || 'voce@email.com'}
                 />
               </Field>
               <Button
@@ -198,7 +198,7 @@ export function SettingsPage() {
           )}
         </CardHeader>
         <CardBody>
-          {status && status.scheduler.scheduled_jobs.length > 0 ? (
+          {status && status.scheduler.scheduledJobs.length > 0 ? (
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-zinc-800 text-xs uppercase tracking-wide text-zinc-500">
@@ -207,12 +207,12 @@ export function SettingsPage() {
                 </tr>
               </thead>
               <tbody>
-                {status.scheduler.scheduled_jobs.map((j) => (
+                {status.scheduler.scheduledJobs.map((j) => (
                   <tr key={j.id} className="border-b border-zinc-900">
                     <td className="py-3 text-zinc-200">{j.name}</td>
                     <td className="py-3 text-right text-zinc-400">
-                      {j.next_run_time
-                        ? new Date(j.next_run_time).toLocaleString('pt-BR')
+                      {j.nextRunTime
+                        ? new Date(j.nextRunTime).toLocaleString('pt-BR')
                         : '—'}
                     </td>
                   </tr>

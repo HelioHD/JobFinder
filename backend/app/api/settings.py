@@ -1,28 +1,27 @@
-"""Endpoint de leitura das configurações (mascaradas) e do scheduler."""
 from __future__ import annotations
 
 from fastapi import APIRouter
 
 from app.services import scheduler
-from app.services.email_service import get_status
+from app.services.email_service import SMTP_HOST, SMTP_PORT, getStatus
 
 router = APIRouter(tags=["settings"])
 
 
 @router.get("/settings")
-async def get_settings_status() -> dict:
-    es = get_status()
+async def getSettingsStatus() -> dict:
+    status = getStatus()
     return {
         "email": {
-            "configured": es.configured,
-            "user": es.user,
-            "masked_password": es.masked_password,
-            "default_recipient": es.default_recipient,
-            "smtp_host": "smtp.gmail.com",
-            "smtp_port": 587,
+            "configured": status.configured,
+            "user": status.user,
+            "maskedPassword": status.maskedPassword,
+            "defaultRecipient": status.defaultRecipient,
+            "smtpHost": SMTP_HOST,
+            "smtpPort": SMTP_PORT,
         },
         "scheduler": {
-            "running": scheduler.get_scheduler().running,
-            "scheduled_jobs": scheduler.list_scheduled(),
+            "running": scheduler.scheduler.running,
+            "scheduledJobs": scheduler.listScheduled(),
         },
     }

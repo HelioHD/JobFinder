@@ -1,91 +1,67 @@
-"""Executa um filtro salvo: faz scrape, separa vagas que ainda não foram
-enviadas pra esse filtro, manda e-mail e atualiza estado.
-
-Usado tanto pelo endpoint manual `/filters/{id}/run-now` quanto pelo
-scheduler periódico.
-"""
 from __future__ import annotations
 
-from datetime import datetime, timezone
-
-from app.config import get_settings
-from app.models.job import FilterRunResult, SavedFilter
+from app.config import getSettings
+from app.models.job import FilterRunResult, SavedFilter, utcNow
 from app.services import storage
-from app.services.email_service import EmailError, render_jobs_email, send_email_async
-from app.services.scrape_service import run_scrape
+from app.services.email_service import EmailError, renderJobsEmail, sendEmail
+from app.services.scrape_service import runScrape
 
 
-async def run_saved_filter(saved: SavedFilter) -> FilterRunResult:
-    """Roda um filtro salvo e (se houver vagas novas) manda e-mail.
+def describeRun(totalFound: int, newCount: int, emailed: bool, errors: list[str]) -> str:
+    if emailed:
+        return f"ok: {totalFound} vagas / {newCount} novas → e-mail enviado"
+    if newCount:
+        reason = errors[-1] if errors else "alerta desativado"
+        return f"ok: {totalFound} vagas / {newCount} novas (e-mail não enviado: {reason})"
+    if totalFound:
+        return f"sem novas: {totalFound} vagas (todas já enviadas)"
+    if errors:
+        return f"erro: {errors[0]}"
+    return "sem vagas"
 
-    Retorna sempre um `FilterRunResult` (mesmo em caso de erro de e-mail —
-    o erro vai em `errors` e a função NÃO levanta).
-    """
-    settings = get_settings()
-    errors: list[str] = []
+
+async def runSavedFilter(saved: SavedFilter) -> FilterRunResult:
+    scrape = await runScrape(saved.filter)
+    errors = list(scrape.errors)
+
+    sentIds = storage.getSentFor(saved.id) if saved.onlyNew else set()
+    newJobs = [job for job in scrape.jobs if job.id not in sentIds]
+
     emailed = False
-    recipient: str | None = None
-
-    # 1. Faz a busca usando o JobFilter armazenado (não persiste pra não
-    #    inflar jobs.json com vagas duplicadas — o scrape do usuário já faz isso).
-    scrape = await run_scrape(saved.filter, persist=True)
-    errors.extend(scrape.errors)
-
-    # 2. Separa vagas que ainda não foram enviadas PRA ESSE FILTRO.
-    sent_ids = storage.get_sent_for(saved.id)
-    if saved.only_new:
-        new_jobs = [j for j in scrape.jobs if j.id not in sent_ids]
-    else:
-        new_jobs = list(scrape.jobs)
-
-    # 3. Decide se manda e-mail.
-    should_email = bool(new_jobs) and saved.alert_enabled
-    if should_email:
-        recipient = (saved.recipient_email or settings.default_recipient or "").strip()
+    recipient = (saved.recipientEmail or getSettings().defaultRecipient or "").strip()
+    if newJobs and saved.alertEnabled:
         if not recipient:
-            errors.append("Sem destinatário (configure recipient_email no filtro ou DEFAULT_RECIPIENT no .env)")
+            errors.append("Sem destinatário (configure o e-mail no filtro ou DEFAULT_RECIPIENT no .env)")
         else:
             try:
-                subject, body = render_jobs_email(saved, new_jobs)
-                await send_email_async(recipient, subject, body)
+                subject, body = renderJobsEmail(saved, newJobs)
+                await sendEmail(recipient, subject, body)
+                storage.markSentFor(saved.id, [job.id for job in newJobs])
                 emailed = True
-                # Marca essas vagas como enviadas pra esse filtro
-                storage.mark_sent_for(saved.id, [j.id for j in new_jobs])
-            except EmailError as e:
-                errors.append(f"Falha ao enviar e-mail: {e}")
-            except Exception as e:  # noqa: BLE001
-                errors.append(f"Erro inesperado ao enviar e-mail: {e}")
+            except EmailError as error:
+                errors.append(f"Falha ao enviar e-mail: {error}")
+            except Exception as error:  # noqa: BLE001
+                errors.append(f"Erro inesperado ao enviar e-mail: {error}")
 
-    # 4. Atualiza last_run_* no filtro
-    now = datetime.now(timezone.utc)
+    now = utcNow()
 
-    def _update(sf: SavedFilter) -> SavedFilter:
-        sf.last_run_at = now
+    def recordRun(current: SavedFilter) -> SavedFilter:
+        current.lastRunAt = now
+        current.lastRunStatus = describeRun(scrape.totalFound, len(newJobs), emailed, errors)
         if emailed:
-            sf.last_email_at = now
-            sf.total_emails_sent += 1
-            sf.last_run_status = f"ok: {scrape.total_found} vagas / {len(new_jobs)} novas → e-mail enviado"
-        elif new_jobs:
-            sf.last_run_status = (
-                f"ok: {scrape.total_found} vagas / {len(new_jobs)} novas (e-mail não enviado: {errors[-1] if errors else 'alerta desativado'})"
-            )
-        elif scrape.total_found:
-            sf.last_run_status = f"sem novas: {scrape.total_found} vagas (todas já enviadas)"
-        elif errors:
-            sf.last_run_status = f"erro: {errors[0]}"
-        else:
-            sf.last_run_status = "sem vagas"
-        return sf
+            current.lastEmailAt = now
+            current.totalEmailsSent += 1
+        return current
 
-    storage.update_filter(saved.id, _update)
+    storage.updateFilter(saved.id, recordRun)
 
     return FilterRunResult(
-        filter_id=saved.id,
-        filter_name=saved.name,
-        total_found=scrape.total_found,
-        new_jobs_for_filter=len(new_jobs),
+        filterId=saved.id,
+        filterName=saved.name,
+        totalFound=scrape.totalFound,
+        newJobsForFilter=len(newJobs),
         emailed=emailed,
-        email_recipient=recipient if emailed else None,
+        emailRecipient=recipient if emailed else None,
         errors=errors,
-        ran_at=now,
+        ranAt=now,
     )

@@ -7,3 +7,8 @@ data/*.json
 !data/.gitkeep
 !data/curated_certifications.json
 !data/curated_postgrad.json
+data/*.db
+data/*.db-wal
+data/*.db-shm
+data/*.json.migrated
+data-backup-*/
