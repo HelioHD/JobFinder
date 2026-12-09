@@ -4,7 +4,7 @@
 
 Site pessoal pra buscar vagas em várias fontes (Vagas.com, InfoJobs, Indeed Brasil, Trampos.co, LinkedIn público, We Work Remotely, Remotive, Arbeitnow) com filtros totalmente personalizáveis (tipo de vaga, presencial / remoto BR / remoto mundo, palavras-chave, salário, senioridade, **bairro/região específica**...) e envio das vagas escolhidas por e-mail.
 
-> **Status atual**: Etapas 1–12 concluídas. **9 fontes registradas** (8 ativas + Google Jobs como toggle manual), filtros salvos, alertas automáticos por e-mail (Gmail SMTP), banco SQLite, deduplicação entre fontes, perfil do candidato importado do LinkedIn ou de um currículo em PDF, vagas ranqueadas contra esse perfil por IA local e analisador do perfil do LinkedIn.
+> **Status atual**: Etapas 1–13 concluídas. **9 fontes registradas** (8 ativas + Google Jobs como toggle manual), filtros salvos, alertas automáticos por e-mail (Gmail SMTP), banco SQLite, deduplicação entre fontes, perfil do candidato importado do LinkedIn ou de um currículo em PDF, vagas ranqueadas contra esse perfil por IA local, analisador do perfil do LinkedIn e gerador de currículo no formato que os filtros de RH leem (PDF + Word), com banca de sete avaliadores por vaga.
 
 ## Roadmap por etapas
 
@@ -20,10 +20,11 @@ Site pessoal pra buscar vagas em várias fontes (Vagas.com, InfoJobs, Indeed Bra
 - [x] **Etapa 10** — Perfil do candidato + importação de CV/LinkedIn (PDF ou ZIP de exportação) + Delfino UI
 - [x] **Etapa 11** — Pontuação das vagas com IA local (Ollama)
 - [x] **Etapa 12** — Analisador do perfil do LinkedIn (perfil x vagas do banco, texto sugerido, consistência com o CV)
-- [ ] **Etapa 13** — Tracker de candidaturas
-- [ ] **Etapa 14** — Envio por e-mail com fila de aprovação
-- [ ] **Etapa 15** — Scraping confiável (painel de saúde, testes, Gupy)
-- [ ] **Etapa 16** — UX (dashboard do dia, CSV, resumo diário)
+- [x] **Etapa 13** — Banca do currículo (sete avaliadores por vaga) + gerador de currículo para ATS (PDF + Word)
+- [ ] **Etapa 14** — Tracker de candidaturas
+- [ ] **Etapa 15** — Envio por e-mail com fila de aprovação
+- [ ] **Etapa 16** — Scraping confiável (painel de saúde, testes, Gupy)
+- [ ] **Etapa 17** — UX (dashboard do dia, CSV, resumo diário)
 
 ## Banco de dados e deduplicação (etapa 9)
 
@@ -127,6 +128,59 @@ Lições que moldaram o desenho:
 - **Competências pra adicionar são calculadas, não geradas**: as que o
   candidato tem (currículo ou perfil do app) e faltam na lista do LinkedIn.
 
+## Banca e gerador de currículo (etapa 13)
+
+A aba **Currículo** (`/resume`) tem duas partes.
+
+**Currículo base.** Montado a partir do perfil e baixado em **PDF** e **Word**,
+no formato que os filtros de currículo (ATS) leem sem erro: uma coluna, títulos
+padrão (Resumo, Experiência profissional, Formação acadêmica, Competências,
+Idiomas), texto de verdade em Arial, contatos no corpo e não no cabeçalho da
+página, sem tabela, ícone ou foto. O PDF é impresso pelo Chromium headless a
+partir de um modelo HTML (`app/services/resume_builder.py`); o Word usa
+`python-docx` com estilos de título de verdade. O **"Testar leitura do robô"**
+lê os dois arquivos de volta como um leitor de currículo faria e confirma que o
+nome vem primeiro e que o e-mail, todas as seções e todas as empresas estão lá,
+na ordem.
+
+**Banca de sete avaliadores por vaga.** Adaptação de um prompt que o autor já
+usava em modelos grandes: sete avaliadores tentam *reprovar* o currículo para
+uma vaga (pela aba "Para você", ou colando o anúncio). O modelo local de 8B se
+perde com sete papéis num pedido só, então o trabalho foi dividido:
+
+1. **O Avaliador 1, o filtro automático, é quase todo código.** As
+   palavras-chave da vaga vêm do vocabulário mais a lista do modelo (descartando
+   o que não está de fato no anúncio). Cada uma é conferida no currículo como
+   *tem / não tem / tem com outro nome*; o modelo só sugere o "outro nome", e o
+   trecho precisa existir no currículo. Os problemas de formato vêm da leitura
+   do PDF original como um robô leria: páginas, imagens, ícones de fonte, títulos
+   fora do padrão, layout em colunas. Nota = 85 × cobertura de palavras-chave +
+   15 × formato.
+2. **Os Avaliadores 2 a 7** (gestora, futuro chefe, colega, recrutadora,
+   candidato rival, dono) são pedidos separados, um sem ver o outro.
+3. Os problemas são juntados (repetições cortadas no código por sobreposição de
+   palavras), depois sai a **versão nova**, que passa de novo pelos avaliadores 1
+   e 2 (antes → depois), e as 5 perguntas de entrevista. De 2 a 5 minutos por
+   vaga, em segundo plano.
+4. **"Copiar prompt pronto"** copia o prompt original, já com o currículo e a
+   vaga, pra colar num modelo grande.
+
+Proteções, cada uma colocada depois que um teste mostrou o problema:
+
+- O modelo dizia que faltava o que o currículo tinha ("sem PostgreSQL").
+  Reclamações em que todas as competências citadas existem no currículo são
+  descartadas, e essas competências saem do "passou batido" da gestora.
+- Pedindo pra "corrigir" para uma vaga de Java, o modelo escrevia Java no
+  currículo. A reescrita agora recebe a lista explícita "o candidato NÃO tem", e
+  toda linha gerada que cite competência ausente dos dados, ou cujas palavras
+  não estejam em sua maioria no currículo, é descartada (e listada na tela).
+- A reescrita só pode melhorar: fato original que sumiu volta, e palavras-chave
+  que o original já tinha ficam, então a nota não cai por causa da reescrita.
+- `[PREENCHER: …]` só vale para número e resultado; número que o candidato
+  nunca escreveu vira campo para preencher.
+- Quando a vaga continua barrando depois da reescrita, a tela diz com todas as
+  letras que o que falta são competências, e reescrever não resolve.
+
 ## Visual
 
 A interface segue a base **Delfino UI**, comum aos projetos do autor:
@@ -193,6 +247,7 @@ caem silenciosamente numa busca nacional. Prefira UF/capital nelas
 - **Storage**: SQLite (`sqlite3` da stdlib) em `backend/data/jobfinder.db`, modo WAL, migrações por `user_version`
 - **Frontend**: React 19 + Vite 6 + TypeScript + Tailwind 4 + react-router, tokens do Delfino UI
 - **IA local** (etapa 10): Ollama + `qwen3:8b`; `pypdf` pro texto do PDF
+- **Arquivos do currículo** (etapa 13): HTML → PDF pelo Chromium do Playwright; `python-docx` pro Word
 - **E-mail** (etapa 4): Gmail SMTP
 
 ## Como rodar (Windows)
@@ -272,6 +327,15 @@ API em `http://127.0.0.1:8765` (docs em `/docs`). App em `http://localhost:5173`
 | GET  | `/linkedin/analysis` | Termos do mercado x LinkedIn/currículo e diferenças LinkedIn x currículo |
 | GET  | `/linkedin/suggestions` | Últimos textos gerados (ou `null`) |
 | POST | `/linkedin/suggestions` | Gera título, "Sobre" e textos das experiências com o modelo local |
+| GET  | `/resume/base` | Currículo montado a partir do perfil |
+| POST | `/resume/render?format=pdf\|docx` | Arquivo do currículo a partir de um documento |
+| POST | `/resume/check` | Lê o PDF e o Word gerados de volta como um robô |
+| GET  | `/reviews` | Bancas já feitas |
+| POST | `/reviews` | Chama a banca para `{jobId}` ou uma vaga colada `{jobTitle, company, jobText}` |
+| GET  | `/reviews/{id}` | Resultado da banca (consultado enquanto roda) |
+| PUT  | `/reviews/{id}/resume` | Salva a edição da versão nova |
+| GET  | `/reviews/{id}/prompt` | O prompt original com currículo e vaga |
+| DELETE | `/reviews/{id}` | Apaga uma banca |
 
 ## Configurando e-mail (Gmail SMTP)
 
@@ -333,6 +397,7 @@ JobFinder/
 │   │   │   ├── profile.py           # perfil do candidato + importações
 │   │   │   ├── scores.py            # ranking + pontuação com IA
 │   │   │   ├── linkedin.py          # analisador do LinkedIn
+│   │   │   ├── resume.py            # arquivos do currículo + banca
 │   │   │   └── settings.py          # /settings (status SMTP + scheduler)
 │   │   ├── models/                  # job.py (Job, JobFilter, SavedFilter, enums) + course.py + profile.py
 │   │   ├── scrapers/                # arbeitnow, infojobs, remotive,
@@ -349,6 +414,8 @@ JobFinder/
 │   │       ├── quick_score.py       # estimativa sem IA por vaga
 │   │       ├── scoring_service.py   # fila de avaliação da IA + ranking
 │   │       ├── linkedin_analysis.py # termos do mercado, LinkedIn x CV, textos sugeridos
+│   │       ├── resume_builder.py    # currículo → HTML/PDF/Word + teste de leitura
+│   │       ├── resume_review.py     # banca de sete avaliadores
 │   │       ├── job_details.py       # descrição completa da página da vaga
 │   │       ├── matcher.py           # word-boundary, aliases, accent-insensitive
 │   │       ├── scrape_service.py    # orquestra scrapers
@@ -374,6 +441,8 @@ JobFinder/
 │   │       ├── JobsPage.tsx         # vagas persistidas
 │   │       ├── MatchesPage.tsx      # vagas ranqueadas pra você
 │   │       ├── LinkedInPage.tsx     # analisador do LinkedIn
+│   │       ├── ResumePage.tsx       # currículo base + lista de bancas
+│   │       ├── ReviewPage.tsx       # uma banca
 │   │       ├── ProfilePage.tsx      # perfil do candidato + importações
 │   │       ├── FiltersPage.tsx      # filtros salvos + ações
 │   │       └── SettingsPage.tsx     # SMTP + scheduler

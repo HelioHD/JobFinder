@@ -67,6 +67,15 @@ MIGRATIONS: list[str] = [
         data TEXT NOT NULL
     );
     """,
+    """
+    CREATE TABLE resumeReviews (
+        id TEXT PRIMARY KEY,
+        jobId TEXT,
+        createdAt TEXT NOT NULL,
+        data TEXT NOT NULL
+    );
+    CREATE INDEX resumeReviewsCreated ON resumeReviews (createdAt DESC);
+    """,
 ]
 
 lock = threading.RLock()

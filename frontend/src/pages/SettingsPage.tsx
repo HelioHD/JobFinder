@@ -58,7 +58,7 @@ export function SettingsPage() {
     <div className="space-y-6">
       <header className="flex items-start justify-between gap-4">
         <div>
-          <p className="font-mono text-xs uppercase tracking-[0.12em] text-accent">08 · Sistema</p>
+          <p className="font-mono text-xs uppercase tracking-[0.12em] text-accent">09 · Sistema</p>
           <h1 className="mt-2 text-[30px] font-semibold leading-tight tracking-[-0.03em] text-ink">Configurações</h1>
           <p className="mt-1 text-sm text-ink-soft">
             Status do servidor SMTP e do scheduler de alertas.

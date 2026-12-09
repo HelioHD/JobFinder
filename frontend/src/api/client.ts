@@ -18,6 +18,13 @@ import type {
 } from './courseTypes'
 import type { CandidateProfile, ProfileImportResult } from './profileTypes'
 import type { LinkedInAnalysis, LinkedInSuggestions } from './linkedinTypes'
+import type {
+  ReadabilityCheck,
+  ResumeDocument,
+  ResumeReview,
+  ReviewRequest,
+  ReviewSummary,
+} from './resumeTypes'
 import type { RankedJob, RankedJobsResponse, ScoringStatus } from './scoreTypes'
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api'
@@ -158,4 +165,37 @@ export const linkedinApi = {
   analysis: () => request<LinkedInAnalysis>('/linkedin/analysis'),
   suggestions: () => request<LinkedInSuggestions | null>('/linkedin/suggestions'),
   generate: () => request<LinkedInSuggestions>('/linkedin/suggestions', { method: 'POST' }),
+}
+
+async function downloadFile(path: string, body: unknown, fallbackName: string): Promise<void> {
+  const res = await fetch(`${BASE_URL}${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  if (!res.ok) throw new ApiError(res.status, res.statusText)
+  const disposition = res.headers.get('Content-Disposition') ?? ''
+  const name = /filename="([^"]+)"/.exec(disposition)?.[1] ?? fallbackName
+  const url = URL.createObjectURL(await res.blob())
+  const link = document.createElement('a')
+  link.href = url
+  link.download = name
+  link.click()
+  URL.revokeObjectURL(url)
+}
+
+export const resumeApi = {
+  base: () => request<ResumeDocument>('/resume/base'),
+  download: (resume: ResumeDocument, format: 'pdf' | 'docx') =>
+    downloadFile(`/resume/render?format=${format}`, resume, `curriculo.${format}`),
+  check: (resume: ResumeDocument) =>
+    request<ReadabilityCheck>('/resume/check', { method: 'POST', body: JSON.stringify(resume) }),
+  reviews: () => request<ReviewSummary[]>('/reviews'),
+  review: (id: string) => request<ResumeReview>(`/reviews/${id}`),
+  startReview: (payload: ReviewRequest) =>
+    request<ResumeReview>('/reviews', { method: 'POST', body: JSON.stringify(payload) }),
+  saveRewritten: (id: string, resume: ResumeDocument) =>
+    request<ResumeReview>(`/reviews/${id}/resume`, { method: 'PUT', body: JSON.stringify(resume) }),
+  prompt: (id: string) => request<{ prompt: string }>(`/reviews/${id}/prompt`),
+  deleteReview: (id: string) => request<{ deleted: string }>(`/reviews/${id}`, { method: 'DELETE' }),
 }

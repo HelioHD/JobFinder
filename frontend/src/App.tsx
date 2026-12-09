@@ -7,6 +7,8 @@ import { SettingsPage } from './pages/SettingsPage'
 import { LearnFinderPage } from './pages/LearnFinderPage'
 import { ProfilePage } from './pages/ProfilePage'
 import { LinkedInPage } from './pages/LinkedInPage'
+import { ResumePage } from './pages/ResumePage'
+import { ReviewPage } from './pages/ReviewPage'
 import { MatchesPage } from './pages/MatchesPage'
 
 function App() {
@@ -19,6 +21,8 @@ function App() {
         <Route path="/saved" element={<FiltersPage />} />
         <Route path="/profile" element={<ProfilePage />} />
         <Route path="/linkedin" element={<LinkedInPage />} />
+        <Route path="/resume" element={<ResumePage />} />
+        <Route path="/resume/review/:reviewId" element={<ReviewPage />} />
         <Route path="/learn" element={<LearnFinderPage />} />
         <Route path="/settings" element={<SettingsPage />} />
       </Routes>

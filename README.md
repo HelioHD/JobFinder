@@ -4,7 +4,7 @@
 
 Personal job search site that pulls listings from several sources (Vagas.com, InfoJobs, Indeed Brasil, Trampos.co, public LinkedIn, We Work Remotely, Remotive, Arbeitnow) with fully customizable filters (job type, on-site / remote Brazil / remote worldwide, keywords, salary, seniority, **specific neighborhood/region**...) and emails the chosen listings.
 
-> **Current status**: stages 1–12 done. **9 registered sources** (8 active + Google Jobs as a manual toggle), saved filters, automatic email alerts (Gmail SMTP), SQLite database, cross-source deduplication, a candidate profile imported from LinkedIn or a PDF CV, jobs ranked against that profile by a local AI, and a LinkedIn profile analyzer.
+> **Current status**: stages 1–13 done. **9 registered sources** (8 active + Google Jobs as a manual toggle), saved filters, automatic email alerts (Gmail SMTP), SQLite database, cross-source deduplication, a candidate profile imported from LinkedIn or a PDF CV, jobs ranked against that profile by a local AI, a LinkedIn profile analyzer, and an ATS-friendly resume generator (PDF + Word) with a seven-reviewer panel per job.
 
 ## Roadmap
 
@@ -20,10 +20,11 @@ Personal job search site that pulls listings from several sources (Vagas.com, In
 - [x] **Stage 10** — Candidate profile + CV/LinkedIn import (PDF or export ZIP) + Delfino UI
 - [x] **Stage 11** — Job scoring with local AI (Ollama)
 - [x] **Stage 12** — LinkedIn profile analyzer (profile vs stored jobs, suggested copy, consistency with the CV)
-- [ ] **Stage 13** — Application tracker
-- [ ] **Stage 14** — Email applications through an approval queue
-- [ ] **Stage 15** — Reliable scraping (health panel, tests, Gupy)
-- [ ] **Stage 16** — UX (daily dashboard, CSV export, daily digest)
+- [x] **Stage 13** — Resume panel (seven reviewers per job) + ATS-friendly resume generator (PDF + Word)
+- [ ] **Stage 14** — Application tracker
+- [ ] **Stage 15** — Email applications through an approval queue
+- [ ] **Stage 16** — Reliable scraping (health panel, tests, Gupy)
+- [ ] **Stage 17** — UX (daily dashboard, CSV export, daily digest)
 
 ## Database and deduplication (stage 9)
 
@@ -127,6 +128,57 @@ Lessons that shaped it:
 - **Skills to add are computed, not generated**: skills the candidate has (CV or
   app profile) that are missing from the LinkedIn skill list.
 
+## Resume panel and generator (stage 13)
+
+The **Resume** tab (`/resume`) has two parts.
+
+**Base resume.** Built from the profile and downloadable as **PDF** and
+**Word**, in the format resume filters (ATS) read without mistakes: one column,
+standard section titles (Resumo, Experiência profissional, Formação acadêmica,
+Competências, Idiomas), real text in Arial, contacts in the body instead of the
+page header, no tables, icons or photo. The PDF is printed by headless Chromium
+from an HTML template (`app/services/resume_builder.py`); the Word file uses
+`python-docx` with real heading styles. **"Test robot reading"** reads both
+files back the way a parser does and confirms the name comes first and that the
+email, every section and every company are there, in order.
+
+**Seven-reviewer panel per job.** A port of a prompt the author already used in
+big models: seven reviewers try to *reject* the resume for one job (from the
+"For you" tab, or a pasted posting). The local 8B model loses track of seven
+roles in one request, so the work is split:
+
+1. **Reviewer 1, the automatic filter, is mostly code.** The job's keywords come
+   from the vocabulary plus the model's list (dropping anything not actually in
+   the posting). Each is checked against the CV as *has / missing / has under
+   another name*; the model only proposes the "other name", and the snippet must
+   exist in the CV. Format problems come from reading the original PDF like a
+   parser: pages, images, icon glyphs, missing standard headings, column layout.
+   Score = 85 × keyword coverage + 15 × format.
+2. **Reviewers 2 to 7** (hiring manager, future boss, teammate, recruiter, rival
+   candidate, owner) are separate requests, each blind to the others.
+3. Problems are merged (deduplicated in code by word overlap), then a **new
+   version** is written, re-scored by reviewers 1 and 2 (before → after), and 5
+   interview questions are generated. 2 to 5 minutes per job, in the background.
+4. **"Copy ready prompt"** puts the original prompt, filled with the CV and the
+   job, on the clipboard for a big model.
+
+Guardrails, each added after a test run showed the problem:
+
+- The model claimed missing skills the CV had ("no PostgreSQL"). Complaints
+  whose named skills all exist in the CV are dropped, and such skills are
+  removed from the manager's "missed" list.
+- Asked to "fix" a job that wants Java, the model wrote Java into the resume.
+  The rewrite now gets an explicit "the candidate does NOT have" list, and any
+  generated line naming a skill missing from the candidate's data, or whose
+  content words mostly aren't in the CV, is dropped (and listed in the UI).
+- The rewrite may only improve: any original fact that disappeared comes back,
+  and keywords the original matched are kept, so the score can't drop because
+  of the rewrite itself.
+- `[PREENCHER: …]` placeholders are allowed for numbers and results only;
+  numbers the candidate never wrote become placeholders.
+- When the job still blocks the resume after the rewrite, the page says plainly
+  that the missing items are skills, and rewording doesn't fix that.
+
 ## Look and feel
 
 The UI follows the **Delfino UI** base shared by the author's projects:
@@ -193,6 +245,7 @@ the text, silently fall back to a nationwide search. Prefer state/capital there
 - **Storage**: SQLite (stdlib `sqlite3`) at `backend/data/jobfinder.db`, WAL mode, migrations via `user_version`
 - **Frontend**: React 19 + Vite 6 + TypeScript + Tailwind 4 + react-router, Delfino UI tokens
 - **Local AI** (stage 10): Ollama + `qwen3:8b`; `pypdf` for PDF text
+- **Resume files** (stage 13): HTML → PDF via Playwright Chromium; `python-docx` for Word
 - **Email** (stage 4): Gmail SMTP
 
 ## Running it (Windows)
@@ -272,6 +325,15 @@ API at `http://127.0.0.1:8765` (docs at `/docs`). App at `http://localhost:5173`
 | GET  | `/linkedin/analysis` | Market terms vs LinkedIn/CV and LinkedIn x CV differences |
 | GET  | `/linkedin/suggestions` | Last generated texts (or `null`) |
 | POST | `/linkedin/suggestions` | Generate headline, About and experience texts with the local model |
+| GET  | `/resume/base` | Resume built from the profile |
+| POST | `/resume/render?format=pdf\|docx` | Resume file from a resume document |
+| POST | `/resume/check` | Read the generated PDF and Word back like a parser |
+| GET  | `/reviews` | Panel runs |
+| POST | `/reviews` | Start a panel for `{jobId}` or a pasted `{jobTitle, company, jobText}` |
+| GET  | `/reviews/{id}` | Panel result (polled while running) |
+| PUT  | `/reviews/{id}/resume` | Save edits to the new version |
+| GET  | `/reviews/{id}/prompt` | The original prompt filled with CV and job |
+| DELETE | `/reviews/{id}` | Delete a panel run |
 
 ## Email setup (Gmail SMTP)
 
@@ -333,6 +395,7 @@ JobFinder/
 │   │   │   ├── profile.py           # candidate profile + imports
 │   │   │   ├── scores.py            # ranking + AI scoring
 │   │   │   ├── linkedin.py          # LinkedIn analyzer
+│   │   │   ├── resume.py            # resume files + seven-reviewer panel
 │   │   │   └── settings.py          # /settings (SMTP + scheduler status)
 │   │   ├── models/                  # job.py (Job, JobFilter, SavedFilter, enums) + course.py + profile.py
 │   │   ├── scrapers/                # arbeitnow, infojobs, remotive,
@@ -349,6 +412,8 @@ JobFinder/
 │   │       ├── quick_score.py       # AI-free estimate per job
 │   │       ├── scoring_service.py   # AI assessment queue + ranking
 │   │       ├── linkedin_analysis.py # market terms, LinkedIn x CV, suggested texts
+│   │       ├── resume_builder.py    # resume → HTML/PDF/Word + read-back check
+│   │       ├── resume_review.py     # seven-reviewer panel
 │   │       ├── job_details.py       # full description from the job page
 │   │       ├── matcher.py           # word boundaries, aliases, accent-insensitive
 │   │       ├── scrape_service.py    # orchestrates scrapers
@@ -374,6 +439,8 @@ JobFinder/
 │   │       ├── JobsPage.tsx         # stored jobs
 │   │       ├── MatchesPage.tsx      # jobs ranked for you
 │   │       ├── LinkedInPage.tsx     # LinkedIn analyzer
+│   │       ├── ResumePage.tsx       # base resume + panel list
+│   │       ├── ReviewPage.tsx       # one panel run
 │   │       ├── ProfilePage.tsx      # candidate profile + imports
 │   │       ├── FiltersPage.tsx      # saved filters + actions
 │   │       └── SettingsPage.tsx     # SMTP + scheduler

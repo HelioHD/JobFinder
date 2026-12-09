@@ -43,7 +43,7 @@ SKIPPED_ALIASES = {"frontend", "backend", "fullstack", "data", "erlang", "haskel
 
 GENERAL_TERMS = [
     "Inglês", "Espanhol", "Excel", "Pacote Office", "Power BI", "Git", "Scrum", "Metodologias ágeis",
-    "Microsserviços", "Mensageria", "RabbitMQ", "CI/CD", "Testes unitários", "TDD", "Linux", "APIs REST",
+    "Microsserviços", "Mensageria", "RabbitMQ", "CI/CD", "Integração contínua", "Deploy contínuo", "Testes unitários", "TDD", "Linux", "APIs REST",
     "GraphQL", "NestJS", "Express", "Spring", "Clean Code", "Arquitetura de software", "Cloud",
     "Segurança da informação", "Atendimento ao cliente", "Vendas", "Negociação", "Comunicação",
     "Trabalho em equipe", "Liderança", "CRM", "Operação de caixa", "Organização", "Proatividade",

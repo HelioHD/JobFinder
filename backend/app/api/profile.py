@@ -5,6 +5,7 @@ from fastapi import APIRouter, File, HTTPException, UploadFile
 from app.models.linkedin import ProfileSnapshot
 from app.models.profile import CandidateProfile, ImportRecord, ProfileImportResult
 from app.services import storage
+from app.services.resume_review import cvOriginalPath
 from app.services.linkedin_import import LinkedInImportError, parseLinkedInZip
 from app.services.ollama_client import isAvailable
 from app.services.pdf_import import PdfImportError, parsePdf
@@ -50,8 +51,10 @@ async def importPdf(file: UploadFile = File(...)) -> ProfileImportResult:
     # A LinkedIn "Save to PDF" export is still the LinkedIn profile, not the CV.
     kind = "linkedin" if looksLikeLinkedInPdf(text) else "cv"
     storage.saveInsight(f"{kind}Snapshot", ProfileSnapshot(kind=kind, fileName=file.filename or "", data=draft))
-    profile.cvText = text
-    storage.saveProfile(profile)
+    if kind == "cv":
+        profile.cvText = text
+        storage.saveProfile(profile)
+        cvOriginalPath().write_bytes(content)
     return ProfileImportResult(
         kind="pdf", fileName=file.filename or "", draft=draft, rawText=text, usedAi=usedAi, warnings=warnings
     )

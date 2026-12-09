@@ -78,6 +78,11 @@ def upsertJobs(incoming: Iterable[Job]) -> tuple[list[Job], int]:
     return list(canonical.values()), inserted
 
 
+def getJob(jobId: str) -> Optional[Job]:
+    rows = query("SELECT data FROM jobs WHERE id = ?", (jobId,))
+    return Job.model_validate_json(rows[0]["data"]) if rows else None
+
+
 def updateJob(job: Job) -> None:
     with transaction() as conn:
         conn.execute("UPDATE jobs SET data = ? WHERE id = ?", (toJson(job), job.id))
