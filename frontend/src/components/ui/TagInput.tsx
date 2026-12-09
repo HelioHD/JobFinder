@@ -28,17 +28,17 @@ export function TagInput({ value, onChange, placeholder }: Props) {
   }
 
   return (
-    <div className="flex min-h-10 flex-wrap items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 px-2 py-1.5 focus-within:border-indigo-400 focus-within:ring-2 focus-within:ring-indigo-400/30">
+    <div className="flex min-h-10 flex-wrap items-center gap-1.5 rounded-[10px] border border-line bg-surface px-2 py-1.5 focus-within:border-accent focus-within:ring-2 focus-within:ring-focus/30">
       {value.map((tag) => (
         <span
           key={tag}
-          className="inline-flex items-center gap-1 rounded-md bg-indigo-500/15 px-2 py-0.5 text-xs font-medium text-indigo-200"
+          className="inline-flex items-center gap-1 rounded-md bg-brand-soft px-2 py-0.5 text-xs font-medium text-accent"
         >
           {tag}
           <button
             type="button"
             onClick={() => onChange(value.filter((t) => t !== tag))}
-            className="rounded-full p-0.5 hover:bg-indigo-500/30"
+            className="rounded-full p-0.5 hover:bg-brand-soft"
             aria-label={`Remover ${tag}`}
           >
             <X className="h-3 w-3" />
@@ -51,7 +51,7 @@ export function TagInput({ value, onChange, placeholder }: Props) {
         onBlur={commit}
         onKeyDown={onKeyDown}
         placeholder={value.length === 0 ? placeholder : ''}
-        className="flex-1 min-w-[8ch] bg-transparent text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none"
+        className="flex-1 min-w-[8ch] bg-transparent text-sm text-ink placeholder:text-muted focus:outline-none"
       />
     </div>
   )

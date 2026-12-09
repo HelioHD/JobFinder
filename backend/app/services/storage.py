@@ -5,6 +5,7 @@ from typing import Callable, Iterable, Optional
 
 from app.models.course import Course
 from app.models.job import Job, JobListing, SavedFilter, utcNow
+from app.models.profile import CandidateProfile
 from app.services.db import query, transaction
 from app.services.dedup import dedupKey
 
@@ -142,3 +143,18 @@ def upsertCourses(incoming: Iterable[Course]) -> int:
             )
             inserted += cursor.rowcount
     return inserted
+
+
+def loadProfile() -> CandidateProfile:
+    rows = query("SELECT data FROM profile WHERE id = 1")
+    return CandidateProfile.model_validate_json(rows[0]["data"]) if rows else CandidateProfile()
+
+
+def saveProfile(profile: CandidateProfile) -> CandidateProfile:
+    profile.updatedAt = utcNow()
+    with transaction() as conn:
+        conn.execute(
+            "INSERT INTO profile (id, data) VALUES (1, ?) ON CONFLICT (id) DO UPDATE SET data = excluded.data",
+            (toJson(profile),),
+        )
+    return profile

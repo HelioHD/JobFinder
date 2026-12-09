@@ -1,0 +1,15 @@
+/* JobFinder project tokens, layered on top of the Delfino UI base (tokens.css). */
+:root,
+[data-theme="light"] {
+  --jf-raised: #eef0f4;
+  --jf-danger: #b5283b;
+  --jf-warning: #8a6a00;
+  --jf-success: #2f6b3a;
+}
+
+[data-theme="dark"] {
+  --jf-raised: #22252d;
+  --jf-danger: #ff7a85;
+  --jf-warning: #e0b43a;
+  --jf-success: #5ee6a0;
+}

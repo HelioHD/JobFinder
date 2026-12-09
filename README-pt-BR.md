@@ -4,7 +4,7 @@
 
 Site pessoal pra buscar vagas em várias fontes (Vagas.com, InfoJobs, Indeed Brasil, Trampos.co, LinkedIn público, We Work Remotely, Remotive, Arbeitnow) com filtros totalmente personalizáveis (tipo de vaga, presencial / remoto BR / remoto mundo, palavras-chave, salário, senioridade, **bairro/região específica**...) e envio das vagas escolhidas por e-mail.
 
-> **Status atual**: Etapas 1–9 concluídas. **9 fontes registradas** (8 ativas + Google Jobs como toggle manual), filtros salvos, alertas automáticos por e-mail (Gmail SMTP), banco SQLite e deduplicação entre fontes.
+> **Status atual**: Etapas 1–10 concluídas. **9 fontes registradas** (8 ativas + Google Jobs como toggle manual), filtros salvos, alertas automáticos por e-mail (Gmail SMTP), banco SQLite, deduplicação entre fontes e perfil do candidato importado do LinkedIn ou de um currículo em PDF.
 
 ## Roadmap por etapas
 
@@ -17,7 +17,7 @@ Site pessoal pra buscar vagas em várias fontes (Vagas.com, InfoJobs, Indeed Bra
 - [x] **Etapa 7** — Scrapling (Chromium undetected) como motor anti-bot: fallback do LinkedIn + **Indeed Brasil** novo, com busca por bairro/proximidade
 - [x] **Etapa 8** — **LearnFinder**: aba nova pra achar certificação/curso/pós/faculdade por tema e preço (ver seção própria abaixo)
 - [x] **Etapa 9** — Base: código em camelCase, **SQLite** no lugar dos JSON (migração automática), **deduplicação entre fontes**, correção dos geoIds do LinkedIn
-- [ ] **Etapa 10** — Perfil do candidato + importação de CV/LinkedIn (PDF ou ZIP de exportação) + Delfino UI
+- [x] **Etapa 10** — Perfil do candidato + importação de CV/LinkedIn (PDF ou ZIP de exportação) + Delfino UI
 - [ ] **Etapa 11** — Pontuação das vagas com IA local (Ollama)
 - [ ] **Etapa 12** — Analisador do perfil do LinkedIn (perfil x vagas do banco, texto sugerido, consistência com o CV)
 - [ ] **Etapa 13** — Tracker de candidaturas
@@ -42,6 +42,40 @@ uma vaga com a mesma chave, ela não é inserida de novo: o link novo vai para
 `alsoOn` da vaga original, e o ID dela vira um alias. Vagas sem empresa
 identificável ("Confidencial", "Empresa não informada") nunca são fundidas,
 porque título + cidade sozinhos geram falso positivo.
+
+## Perfil do candidato (etapa 10)
+
+A aba **Meu perfil** (`/profile`) guarda quem você é e que vaga procura:
+contatos, resumo, competências, experiência, formação, certificações,
+idiomas e preferências (cargos desejados, senioridade, tipo de contrato,
+modalidade, região, salário mínimo, o que você não aceita). É a entrada das
+próximas etapas com IA (pontuação, análise do LinkedIn, candidaturas).
+
+Dois jeitos de preencher, e você revisa antes de qualquer coisa ser salva:
+
+| Importação | Como funciona |
+|---|---|
+| **ZIP de exportação do LinkedIn** | LinkedIn › Configurações › Privacidade de dados › Obter uma cópia dos seus dados. Os CSVs (`Profile`, `Positions`, `Education`, `Skills`, `Languages`, `Certifications`, `Email Addresses`, `PhoneNumbers`) são lidos direto, sem IA: instantâneo e exato. |
+| **PDF** (qualquer currículo com texto selecionável, ou o "Salvar como PDF" do LinkedIn) | O `pypdf` extrai o texto; e-mail, telefone e URL do LinkedIn saem por regex; o resto é estruturado pelo modelo **local** via Ollama (`qwen3:8b` por padrão). Nada sai da máquina. Leva cerca de um minuto numa GPU de 8 GB. |
+
+Depois da importação você escolhe **preencher só o que está vazio** ou
+**substituir pelo importado**. Dois detalhes que fazem diferença na qualidade
+em hardware local (`app/services/ollama_client.py`): todo campo do schema
+JSON enviado ao Ollama é marcado como obrigatório (com campos opcionais o
+modelo devolvia listas vazias em vez de extrair), e o contexto fica em 8k
+tokens pra o modelo caber inteiro na VRAM (com 16k ele transbordava pra CPU e
+levava mais de 2 minutos).
+
+## Visual
+
+A interface segue a base **Delfino UI**, comum aos projetos do autor:
+`frontend/src/styles/tokens.css` e as fontes (Space Grotesk + IBM Plex Mono)
+vêm copiados sem alteração, e `styles/jobfinder.css` acrescenta os tokens
+próprios `--jf-*`. A paleta do Tailwind aponta pra esses tokens em
+`index.css` (`bg-surface`, `text-ink`, `text-accent`...), então o tema escuro
+(padrão) e o claro trocam com um único atributo `data-theme`. Os campos de
+formulário usam raio explícito de 10px porque o `--radius-lg` do Delfino
+(18px, feito pra card) tem o mesmo nome do `rounded-lg` do Tailwind.
 
 ## LearnFinder (certificações, cursos, pós, faculdade)
 
@@ -96,7 +130,8 @@ caem silenciosamente numa busca nacional. Prefira UF/capital nelas
 - **Browser automation** (opcional, etapa 6): Playwright + Chromium headless
 - **Scrapling** (etapa 7): Chromium "undetected" (patchright) via `StealthyFetcher`/`AsyncStealthySession` — fallback do LinkedIn quando dá 429, e motor único do **Indeed Brasil** (que bloqueia scraping direto agressivamente)
 - **Storage**: SQLite (`sqlite3` da stdlib) em `backend/data/jobfinder.db`, modo WAL, migrações por `user_version`
-- **Frontend**: React 19 + Vite 6 + TypeScript + Tailwind 4 + react-router
+- **Frontend**: React 19 + Vite 6 + TypeScript + Tailwind 4 + react-router, tokens do Delfino UI
+- **IA local** (etapa 10): Ollama + `qwen3:8b`; `pypdf` pro texto do PDF
 - **E-mail** (etapa 4): Gmail SMTP
 
 ## Como rodar (Windows)
@@ -164,6 +199,11 @@ API em `http://127.0.0.1:8765` (docs em `/docs`). App em `http://localhost:5173`
 | POST | `/courses/scrape` | Scraping ao vivo de cursos com um `CourseFilter` e persiste |
 | POST | `/courses/search` | Aplica filtro só sobre cursos já armazenados |
 | GET  | `/courses?limit=&offset=` | Lista cursos persistidos |
+| GET  | `/profile` | Lê o perfil do candidato |
+| PUT  | `/profile` | Salva o perfil do candidato |
+| GET  | `/profile/ai-status` | Se o Ollama e o modelo configurado estão disponíveis |
+| POST | `/profile/import/linkedin` | Lê um ZIP de exportação do LinkedIn (multipart `file`) e devolve um rascunho |
+| POST | `/profile/import/pdf` | Lê um currículo PDF com o modelo local (multipart `file`) e devolve um rascunho |
 
 ## Configurando e-mail (Gmail SMTP)
 
@@ -176,6 +216,8 @@ API em `http://127.0.0.1:8765` (docs em `/docs`). App em `http://localhost:5173`
    DEFAULT_RECIPIENT=destino-padrao@gmail.com
    ```
 4. Reinicie o backend e teste em **Configurações → Enviar e-mail de teste**.
+
+Opcional, pra IA local: `OLLAMA_URL` (padrão `http://127.0.0.1:11434`) e `OLLAMA_MODEL` (padrão `qwen3:8b`).
 
 ### Exemplo de filtro (`POST /scrape`)
 
@@ -220,8 +262,9 @@ JobFinder/
 │   │   │   ├── jobs.py              # /scrape, /jobs, /sources
 │   │   │   ├── filters.py           # CRUD + run-now + test-email
 │   │   │   ├── courses.py           # LearnFinder
+│   │   │   ├── profile.py           # perfil do candidato + importações
 │   │   │   └── settings.py          # /settings (status SMTP + scheduler)
-│   │   ├── models/                  # job.py (Job, JobFilter, SavedFilter, enums) + course.py
+│   │   ├── models/                  # job.py (Job, JobFilter, SavedFilter, enums) + course.py + profile.py
 │   │   ├── scrapers/                # arbeitnow, infojobs, remotive,
 │   │   │                            # vagas_com, trampos, weworkremotely,
 │   │   │                            # linkedin, indeed, google_jobs (+ _playwright)
@@ -229,7 +272,10 @@ JobFinder/
 │   │       ├── db.py                # conexão SQLite + migrações
 │   │       ├── legacy_import.py     # importa os JSON antigos uma única vez
 │   │       ├── dedup.py             # chave de deduplicação entre fontes
-│   │       ├── storage.py           # vagas, filtros, enviados e cursos no banco
+│   │       ├── storage.py           # vagas, filtros, enviados, cursos e perfil
+│   │       ├── linkedin_import.py   # ZIP do LinkedIn → rascunho do perfil
+│   │       ├── pdf_import.py        # texto do PDF + IA local → rascunho do perfil
+│   │       ├── ollama_client.py     # JSON estruturado do modelo local
 │   │       ├── matcher.py           # word-boundary, aliases, accent-insensitive
 │   │       ├── scrape_service.py    # orquestra scrapers
 │   │       ├── email_service.py     # SMTP Gmail + templates HTML
@@ -241,6 +287,7 @@ JobFinder/
 ├── frontend/
 │   ├── src/
 │   │   ├── App.tsx + main.tsx
+│   │   ├── styles/                  # tokens.css + fontes do Delfino UI + jobfinder.css
 │   │   ├── api/                     # client.ts + types.ts (espelha backend)
 │   │   ├── components/
 │   │   │   ├── ui/                  # Button, Input, Modal, Card, Badge, etc.
@@ -251,6 +298,7 @@ JobFinder/
 │   │   └── pages/
 │   │       ├── SearchPage.tsx       # busca ao vivo + salvar como alerta
 │   │       ├── JobsPage.tsx         # vagas persistidas
+│   │       ├── ProfilePage.tsx      # perfil do candidato + importações
 │   │       ├── FiltersPage.tsx      # filtros salvos + ações
 │   │       └── SettingsPage.tsx     # SMTP + scheduler
 │   ├── index.html

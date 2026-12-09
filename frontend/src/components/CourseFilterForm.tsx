@@ -39,8 +39,8 @@ export function CourseFilterForm({ value, onChange, onSubmit, loading, sources }
     <Card>
       <CardHeader className="flex items-center justify-between">
         <div>
-          <h2 className="text-base font-semibold text-zinc-100">Buscar certificações e cursos</h2>
-          <p className="text-xs text-zinc-500">
+          <h2 className="text-base font-semibold text-ink">Buscar certificações e cursos</h2>
+          <p className="text-xs text-muted">
             Digite um tema (ex.: "red team", "pentest") e ajuste tipo/preço.
           </p>
         </div>
@@ -132,7 +132,7 @@ export function CourseFilterForm({ value, onChange, onSubmit, loading, sources }
                 columns={2}
               />
               {disabledSources.length > 0 && (
-                <p className="mt-2 text-[11px] text-zinc-500">
+                <p className="mt-2 text-[11px] text-muted">
                   {disabledSources.map((s) => s.name).join(', ')} — sem scraping ao vivo, dados já
                   incluídos no acervo.
                 </p>

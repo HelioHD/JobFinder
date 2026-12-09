@@ -125,8 +125,9 @@ export function FiltersPage() {
     <div className="space-y-6">
       <header className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-zinc-100">Filtros salvos</h1>
-          <p className="mt-1 text-sm text-zinc-400">
+          <p className="font-mono text-xs uppercase tracking-[0.12em] text-accent">03 · Alertas</p>
+          <h1 className="mt-2 text-[30px] font-semibold leading-tight tracking-[-0.03em] text-ink">Filtros salvos</h1>
+          <p className="mt-1 text-sm text-ink-soft">
             Suas buscas favoritas com alertas automáticos por e-mail.
           </p>
         </div>
@@ -145,10 +146,10 @@ export function FiltersPage() {
         <div
           className={`flex items-start gap-3 rounded-lg border p-4 text-sm ${
             toast.kind === 'ok'
-              ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-200'
+              ? 'border-success/30 bg-success/10 text-success'
               : toast.kind === 'err'
-              ? 'border-red-500/30 bg-red-500/10 text-red-200'
-              : 'border-zinc-700 bg-zinc-900 text-zinc-200'
+              ? 'border-danger/30 bg-danger/10 text-danger'
+              : 'border-line bg-surface text-ink'
           }`}
         >
           {toast.kind === 'ok' ? (
@@ -161,16 +162,16 @@ export function FiltersPage() {
       )}
 
       {error && (
-        <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-200">
+        <div className="rounded-lg border border-danger/30 bg-danger/10 p-4 text-sm text-danger">
           {error}
         </div>
       )}
 
       {!loading && filters.length === 0 && !error && (
-        <div className="rounded-xl border border-dashed border-zinc-800 px-8 py-16 text-center">
-          <Bookmark className="mx-auto h-8 w-8 text-zinc-700" />
-          <p className="mt-4 text-base font-medium text-zinc-300">Nenhum filtro salvo ainda</p>
-          <p className="mt-1 text-sm text-zinc-500">
+        <div className="rounded-xl border border-dashed border-line px-8 py-16 text-center">
+          <Bookmark className="mx-auto h-8 w-8 text-muted" />
+          <p className="mt-4 text-base font-medium text-ink-soft">Nenhum filtro salvo ainda</p>
+          <p className="mt-1 text-sm text-muted">
             Vá em "Buscar" → configure seus filtros → clique em "Salvar como alerta".
           </p>
         </div>
@@ -181,7 +182,7 @@ export function FiltersPage() {
           <CardHeader className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex-1">
               <div className="flex items-center gap-2">
-                <h3 className="text-base font-semibold text-zinc-100">{sf.name}</h3>
+                <h3 className="text-base font-semibold text-ink">{sf.name}</h3>
                 {sf.alertEnabled ? (
                   <Badge variant="info">
                     <Bell className="h-3 w-3" />
@@ -194,7 +195,7 @@ export function FiltersPage() {
                   </Badge>
                 )}
               </div>
-              <p className="mt-1 text-xs text-zinc-500">
+              <p className="mt-1 text-xs text-muted">
                 <Mail className="mr-1 inline h-3 w-3" />
                 {sf.recipientEmail || 'destinatário padrão (.env)'} ·{' '}
                 <Clock className="mr-1 inline h-3 w-3" />
@@ -269,8 +270,8 @@ export function FiltersPage() {
               <Badge variant="default">limite: {sf.filter.limit}</Badge>
             </div>
             {sf.lastRunStatus && (
-              <p className="text-xs text-zinc-500">
-                <span className="text-zinc-600">Status:</span> {sf.lastRunStatus}
+              <p className="text-xs text-muted">
+                <span className="text-muted">Status:</span> {sf.lastRunStatus}
               </p>
             )}
           </CardBody>

@@ -35,21 +35,21 @@ export function Modal({ open, onClose, title, description, children, footer, siz
     >
       <div
         className={cn(
-          'relative max-h-[90vh] w-full overflow-y-auto rounded-xl border border-zinc-800 bg-zinc-900 shadow-2xl shadow-black/50',
+          'relative max-h-[90vh] w-full overflow-y-auto rounded-xl border border-line bg-surface shadow-2xl',
           size === 'sm' && 'max-w-md',
           size === 'md' && 'max-w-lg',
           size === 'lg' && 'max-w-2xl',
         )}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between border-b border-zinc-800 px-5 py-4">
+        <div className="flex items-start justify-between border-b border-line px-5 py-4">
           <div className="pr-6">
-            <h2 className="text-base font-semibold text-zinc-100">{title}</h2>
-            {description && <p className="mt-0.5 text-xs text-zinc-500">{description}</p>}
+            <h2 className="text-base font-semibold text-ink">{title}</h2>
+            {description && <p className="mt-0.5 text-xs text-muted">{description}</p>}
           </div>
           <button
             onClick={onClose}
-            className="rounded-md p-1 text-zinc-500 transition-colors hover:bg-zinc-800 hover:text-zinc-200"
+            className="rounded-md p-1 text-muted transition-colors hover:bg-raised hover:text-ink"
             aria-label="Fechar"
           >
             <X className="h-4 w-4" />
@@ -57,7 +57,7 @@ export function Modal({ open, onClose, title, description, children, footer, siz
         </div>
         <div className="px-5 py-4">{children}</div>
         {footer && (
-          <div className="flex justify-end gap-2 border-t border-zinc-800 bg-zinc-950/50 px-5 py-4">
+          <div className="flex justify-end gap-2 border-t border-line bg-bg/50 px-5 py-4">
             {footer}
           </div>
         )}

@@ -32,24 +32,24 @@ export function CheckboxGroup<T extends string>({
             type="button"
             onClick={() => toggle(opt.value)}
             className={cn(
-              'flex items-center gap-2 rounded-lg border px-3 py-2 text-left text-sm transition-colors',
+              'flex items-center gap-2 rounded-[10px] border px-3 py-2 text-left text-sm transition-colors',
               checked
-                ? 'border-indigo-500/60 bg-indigo-500/10 text-indigo-200'
-                : 'border-zinc-700 bg-zinc-900 text-zinc-300 hover:border-zinc-600 hover:bg-zinc-800',
+                ? 'border-accent/60 bg-brand-soft text-accent'
+                : 'border-line bg-surface text-ink-soft hover:border-muted hover:bg-raised',
             )}
           >
             <span
               className={cn(
                 'flex h-4 w-4 flex-shrink-0 items-center justify-center rounded border',
                 checked
-                  ? 'border-indigo-400 bg-indigo-500'
-                  : 'border-zinc-600 bg-zinc-800',
+                  ? 'border-brand bg-brand'
+                  : 'border-line bg-raised',
               )}
             >
               {checked && (
                 <svg
                   viewBox="0 0 20 20"
-                  className="h-3 w-3 text-white"
+                  className="h-3 w-3 text-on-brand"
                   fill="none"
                   stroke="currentColor"
                   strokeWidth="3"

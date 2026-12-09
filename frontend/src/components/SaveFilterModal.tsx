@@ -130,11 +130,11 @@ export function SaveFilterModal({ open, onClose, filter, editing, onSaved }: Pro
           />
         </Field>
 
-        <div className="rounded-lg border border-zinc-800 bg-zinc-950/40 p-4">
+        <div className="rounded-lg border border-line bg-bg/40 p-4">
           <div className="mb-3 flex items-center justify-between">
             <div>
-              <p className="text-sm font-medium text-zinc-200">Alerta automático por e-mail</p>
-              <p className="mt-0.5 text-xs text-zinc-500">
+              <p className="text-sm font-medium text-ink">Alerta automático por e-mail</p>
+              <p className="mt-0.5 text-xs text-muted">
                 O sistema vai rodar este filtro periodicamente e te avisar quando aparecer vaga nova.
               </p>
             </div>
@@ -142,7 +142,7 @@ export function SaveFilterModal({ open, onClose, filter, editing, onSaved }: Pro
               type="button"
               onClick={() => setAlertEnabled((v) => !v)}
               className={`relative inline-flex h-6 w-11 flex-shrink-0 items-center rounded-full transition-colors ${
-                alertEnabled ? 'bg-indigo-500' : 'bg-zinc-700'
+                alertEnabled ? 'bg-brand' : 'bg-line'
               }`}
               aria-pressed={alertEnabled}
               aria-label="Ativar alerta"
@@ -186,23 +186,23 @@ export function SaveFilterModal({ open, onClose, filter, editing, onSaved }: Pro
                 />
               </Field>
 
-              <label className="flex cursor-pointer items-start gap-3 rounded-md p-2 hover:bg-zinc-900">
+              <label className="flex cursor-pointer items-start gap-3 rounded-md p-2 hover:bg-surface">
                 <input
                   type="checkbox"
                   checked={onlyNew}
                   onChange={(e) => setOnlyNew(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 rounded border-zinc-600 bg-zinc-800 text-indigo-500 focus:ring-indigo-400"
+                  className="mt-0.5 h-4 w-4 rounded border-line bg-raised text-accent focus:ring-focus"
                 />
                 <div>
-                  <p className="text-sm text-zinc-200">Só notificar quando houver vagas novas</p>
-                  <p className="mt-0.5 text-xs text-zinc-500">
+                  <p className="text-sm text-ink">Só notificar quando houver vagas novas</p>
+                  <p className="mt-0.5 text-xs text-muted">
                     (recomendado) Evita spam — só manda e-mail se aparecer vaga que ainda não foi enviada pra esse filtro.
                   </p>
                 </div>
               </label>
 
               {!emailConfigured && (
-                <div className="rounded-md border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200">
+                <div className="rounded-md border border-warning/30 bg-warning/10 p-3 text-xs text-warning">
                   Atenção: o servidor SMTP do Gmail ainda não está configurado. O filtro será salvo, mas
                   os e-mails só serão enviados depois de configurar <code>GMAIL_USER</code> e{' '}
                   <code>GMAIL_APP_PASSWORD</code> no <code>.env</code>.
@@ -213,7 +213,7 @@ export function SaveFilterModal({ open, onClose, filter, editing, onSaved }: Pro
         </div>
 
         {error && (
-          <div className="rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-200">
+          <div className="rounded-md border border-danger/30 bg-danger/10 px-3 py-2 text-xs text-danger">
             {error}
           </div>
         )}

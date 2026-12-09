@@ -42,15 +42,16 @@ export function JobsPage() {
     <div className="space-y-6">
       <header className="flex items-end justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-zinc-100">Vagas coletadas</h1>
-          <p className="mt-1 text-sm text-zinc-400">
+          <p className="font-mono text-xs uppercase tracking-[0.12em] text-accent">02 · Banco de vagas</p>
+          <h1 className="mt-2 text-[30px] font-semibold leading-tight tracking-[-0.03em] text-ink">Vagas coletadas</h1>
+          <p className="mt-1 text-sm text-ink-soft">
             Tudo que já foi salvo nas buscas anteriores. {total > 0 && <span>Total: {total}</span>}
           </p>
         </div>
       </header>
 
       {error && (
-        <div className="flex items-start gap-3 rounded-lg border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-200">
+        <div className="flex items-start gap-3 rounded-lg border border-danger/30 bg-danger/10 p-4 text-sm text-danger">
           <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0" />
           <p>{error}</p>
         </div>
@@ -73,7 +74,7 @@ export function JobsPage() {
           >
             Anterior
           </Button>
-          <span className="text-sm text-zinc-500">
+          <span className="text-sm text-muted">
             Página {currentPage} de {totalPages}
           </span>
           <Button

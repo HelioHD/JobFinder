@@ -19,6 +19,9 @@ class Settings:
         rawOrigins = os.getenv("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173")
         self.corsOrigins: list[str] = [origin.strip() for origin in rawOrigins.split(",") if origin.strip()]
 
+        self.ollamaUrl: str = os.getenv("OLLAMA_URL", "http://127.0.0.1:11434").rstrip("/")
+        self.ollamaModel: str = os.getenv("OLLAMA_MODEL", "qwen3:8b").strip()
+
         dataPath = Path(os.getenv("DATA_DIR", "data"))
         self.dataDir: Path = dataPath if dataPath.is_absolute() else BACKEND_DIR / dataPath
         self.dataDir.mkdir(parents=True, exist_ok=True)

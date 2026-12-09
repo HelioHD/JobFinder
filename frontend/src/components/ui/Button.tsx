@@ -14,17 +14,17 @@ interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variantClasses: Record<Variant, string> = {
   primary:
-    'bg-indigo-500 hover:bg-indigo-400 text-white shadow-lg shadow-indigo-500/20 disabled:bg-indigo-500/40',
+    'bg-brand hover:bg-brand/90 text-on-brand disabled:bg-brand/40',
   secondary:
-    'bg-zinc-800 hover:bg-zinc-700 text-zinc-100 border border-zinc-700 disabled:opacity-50',
+    'bg-surface hover:bg-raised text-ink border border-line disabled:opacity-50',
   ghost:
-    'bg-transparent hover:bg-zinc-800 text-zinc-300 hover:text-zinc-100 disabled:opacity-50',
+    'bg-transparent hover:bg-raised text-ink-soft hover:text-ink disabled:opacity-50',
   danger:
-    'bg-red-600 hover:bg-red-500 text-white disabled:bg-red-600/40',
+    'bg-danger/10 hover:bg-danger/20 text-danger border border-danger/40 disabled:opacity-50',
 }
 
 const sizeClasses: Record<Size, string> = {
-  sm: 'h-8 px-3 text-xs',
+  sm: 'h-8 px-4 text-xs',
   md: 'h-10 px-4 text-sm',
   lg: 'h-12 px-6 text-base',
 }
@@ -45,8 +45,8 @@ export function Button({
       {...rest}
       disabled={disabled || loading}
       className={cn(
-        'inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors',
-        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950',
+        'inline-flex items-center justify-center gap-2 rounded-full font-medium transition-[transform,background-color,color] hover:-translate-y-px disabled:hover:translate-y-0',
+        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-bg',
         'disabled:cursor-not-allowed',
         variantClasses[variant],
         sizeClasses[size],

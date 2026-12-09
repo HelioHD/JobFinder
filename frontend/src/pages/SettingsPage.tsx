@@ -58,8 +58,9 @@ export function SettingsPage() {
     <div className="space-y-6">
       <header className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-zinc-100">Configurações</h1>
-          <p className="mt-1 text-sm text-zinc-400">
+          <p className="font-mono text-xs uppercase tracking-[0.12em] text-accent">06 · Sistema</p>
+          <h1 className="mt-2 text-[30px] font-semibold leading-tight tracking-[-0.03em] text-ink">Configurações</h1>
+          <p className="mt-1 text-sm text-ink-soft">
             Status do servidor SMTP e do scheduler de alertas.
           </p>
         </div>
@@ -78,8 +79,8 @@ export function SettingsPage() {
         <div
           className={`flex items-start gap-3 rounded-lg border p-4 text-sm ${
             toast.kind === 'ok'
-              ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-200'
-              : 'border-red-500/30 bg-red-500/10 text-red-200'
+              ? 'border-success/30 bg-success/10 text-success'
+              : 'border-danger/30 bg-danger/10 text-danger'
           }`}
         >
           {toast.kind === 'ok' ? (
@@ -92,7 +93,7 @@ export function SettingsPage() {
       )}
 
       {error && (
-        <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-200">
+        <div className="rounded-lg border border-danger/30 bg-danger/10 p-4 text-sm text-danger">
           {error}
         </div>
       )}
@@ -101,12 +102,12 @@ export function SettingsPage() {
       <Card>
         <CardHeader className="flex items-center justify-between">
           <div>
-            <h2 className="text-base font-semibold text-zinc-100">
-              <Mail className="mr-2 inline h-4 w-4 text-zinc-400" />
+            <h2 className="text-base font-semibold text-ink">
+              <Mail className="mr-2 inline h-4 w-4 text-ink-soft" />
               SMTP / Gmail
             </h2>
-            <p className="mt-0.5 text-xs text-zinc-500">
-              Credenciais lidas do arquivo <code className="text-zinc-400">backend/.env</code>.
+            <p className="mt-0.5 text-xs text-muted">
+              Credenciais lidas do arquivo <code className="text-ink-soft">backend/.env</code>.
             </p>
           </div>
           {status?.email.configured ? (
@@ -119,28 +120,28 @@ export function SettingsPage() {
           {status && (
             <dl className="grid gap-3 text-sm sm:grid-cols-2">
               <div>
-                <dt className="text-xs uppercase tracking-wide text-zinc-500">Servidor</dt>
-                <dd className="text-zinc-200">
+                <dt className="text-xs uppercase tracking-wide text-muted">Servidor</dt>
+                <dd className="text-ink">
                   {status.email.smtpHost}:{status.email.smtpPort}
                 </dd>
               </div>
               <div>
-                <dt className="text-xs uppercase tracking-wide text-zinc-500">Conta</dt>
-                <dd className="text-zinc-200">{status.email.user || '— vazio —'}</dd>
+                <dt className="text-xs uppercase tracking-wide text-muted">Conta</dt>
+                <dd className="text-ink">{status.email.user || '— vazio —'}</dd>
               </div>
               <div>
-                <dt className="text-xs uppercase tracking-wide text-zinc-500">App password</dt>
-                <dd className="font-mono text-zinc-200">{status.email.maskedPassword || '— vazio —'}</dd>
+                <dt className="text-xs uppercase tracking-wide text-muted">App password</dt>
+                <dd className="font-mono text-ink">{status.email.maskedPassword || '— vazio —'}</dd>
               </div>
               <div>
-                <dt className="text-xs uppercase tracking-wide text-zinc-500">Destinatário padrão</dt>
-                <dd className="text-zinc-200">{status.email.defaultRecipient || '— vazio —'}</dd>
+                <dt className="text-xs uppercase tracking-wide text-muted">Destinatário padrão</dt>
+                <dd className="text-ink">{status.email.defaultRecipient || '— vazio —'}</dd>
               </div>
             </dl>
           )}
 
-          <div className="border-t border-zinc-800 pt-4">
-            <p className="mb-3 text-sm font-medium text-zinc-200">Enviar e-mail de teste</p>
+          <div className="border-t border-line pt-4">
+            <p className="mb-3 text-sm font-medium text-ink">Enviar e-mail de teste</p>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
               <Field label="Destinatário (em branco usa o padrão)" className="flex-1">
                 <Input
@@ -162,7 +163,7 @@ export function SettingsPage() {
           </div>
 
           {!status?.email.configured && (
-            <div className="rounded-md border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200">
+            <div className="rounded-md border border-warning/30 bg-warning/10 p-3 text-xs text-warning">
               Pra ativar e-mail, edite o <code>backend/.env</code> com suas credenciais Gmail e
               reinicie o backend. Se ainda não tem App Password do Gmail, gere em{' '}
               <a
@@ -183,11 +184,11 @@ export function SettingsPage() {
       <Card>
         <CardHeader className="flex items-center justify-between">
           <div>
-            <h2 className="text-base font-semibold text-zinc-100">
-              <Server className="mr-2 inline h-4 w-4 text-zinc-400" />
+            <h2 className="text-base font-semibold text-ink">
+              <Server className="mr-2 inline h-4 w-4 text-ink-soft" />
               Scheduler de alertas
             </h2>
-            <p className="mt-0.5 text-xs text-zinc-500">
+            <p className="mt-0.5 text-xs text-muted">
               Cada filtro com alerta ativo aparece como um job agendado.
             </p>
           </div>
@@ -201,16 +202,16 @@ export function SettingsPage() {
           {status && status.scheduler.scheduledJobs.length > 0 ? (
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-zinc-800 text-xs uppercase tracking-wide text-zinc-500">
+                <tr className="border-b border-line text-xs uppercase tracking-wide text-muted">
                   <th className="py-2 text-left font-medium">Job</th>
                   <th className="py-2 text-right font-medium">Próxima execução</th>
                 </tr>
               </thead>
               <tbody>
                 {status.scheduler.scheduledJobs.map((j) => (
-                  <tr key={j.id} className="border-b border-zinc-900">
-                    <td className="py-3 text-zinc-200">{j.name}</td>
-                    <td className="py-3 text-right text-zinc-400">
+                  <tr key={j.id} className="border-b border-line">
+                    <td className="py-3 text-ink">{j.name}</td>
+                    <td className="py-3 text-right text-ink-soft">
                       {j.nextRunTime
                         ? new Date(j.nextRunTime).toLocaleString('pt-BR')
                         : '—'}
@@ -220,7 +221,7 @@ export function SettingsPage() {
               </tbody>
             </table>
           ) : (
-            <p className="text-sm text-zinc-500">
+            <p className="text-sm text-muted">
               Nenhum job agendado. Crie um filtro com alerta ativo na página "Filtros salvos".
             </p>
           )}

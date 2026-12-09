@@ -1,39 +1,76 @@
 @import "tailwindcss";
+@import "./styles/tokens.css";
+@import "./styles/jobfinder.css";
 
-@theme {
-  --color-bg: #09090b;
-  --color-surface: #18181b;
-  --color-surface-2: #27272a;
-  --color-border: #3f3f46;
-  --color-accent: #6366f1;
-  --color-accent-hover: #818cf8;
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-raised: var(--jf-raised);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-line-soft: var(--line-soft);
+  --color-brand: var(--brand);
+  --color-on-brand: var(--on-brand);
+  --color-accent: var(--accent);
+  --color-brand-soft: var(--brand-soft);
+  --color-focus: var(--focus);
+  --color-danger: var(--jf-danger);
+  --color-warning: var(--jf-warning);
+  --color-success: var(--jf-success);
+  --font-sans: var(--font-body);
+  --font-mono: var(--font-mono);
 }
 
-html, body, #root {
+html,
+body,
+#root {
   height: 100%;
 }
 
 body {
-  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+  letter-spacing: -0.02em;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
 }
 
 ::selection {
-  background-color: rgb(99 102 241 / 0.4);
+  background-color: var(--brand-soft);
+  color: var(--ink);
 }
 
-/* scrollbars discretas */
 *::-webkit-scrollbar {
   width: 10px;
   height: 10px;
 }
 *::-webkit-scrollbar-track {
-  background: #0a0a0a;
+  background: var(--bg);
 }
 *::-webkit-scrollbar-thumb {
-  background: #27272a;
+  background: var(--line);
   border-radius: 999px;
-  border: 2px solid #0a0a0a;
+  border: 2px solid var(--bg);
 }
-*::-webkit-scrollbar-thumb:hover {
-  background: #3f3f46;
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
 }

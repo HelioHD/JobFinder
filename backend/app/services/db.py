@@ -44,6 +44,12 @@ MIGRATIONS: list[str] = [
         data TEXT NOT NULL
     );
     """,
+    """
+    CREATE TABLE profile (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        data TEXT NOT NULL
+    );
+    """,
 ]
 
 lock = threading.RLock()

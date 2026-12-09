@@ -18,7 +18,7 @@ function formatPrice(price: number, currency: string): string {
 
 export function CourseCard({ course }: Props) {
   return (
-    <article className="group relative rounded-xl border border-zinc-800 bg-zinc-900/60 p-5 transition-colors hover:border-zinc-700 hover:bg-zinc-900">
+    <article className="group relative rounded-xl border border-line bg-surface/60 p-5 transition-colors hover:border-muted hover:bg-surface">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -43,28 +43,28 @@ export function CourseCard({ course }: Props) {
             </Badge>
           </div>
 
-          <h3 className="mt-3 text-lg font-semibold text-zinc-100 line-clamp-2">
+          <h3 className="mt-3 text-lg font-semibold text-ink line-clamp-2">
             {course.title}
           </h3>
 
-          <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-zinc-400">
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-soft">
             <span className="inline-flex items-center gap-1.5">
               <Building2 className="h-3.5 w-3.5" />
               {course.provider}
             </span>
             {course.rating != null && (
               <span className="inline-flex items-center gap-1.5">
-                <Star className="h-3.5 w-3.5 text-amber-400" />
+                <Star className="h-3.5 w-3.5 text-warning" />
                 {course.rating.toFixed(1)}
               </span>
             )}
             {course.durationText && (
-              <span className="text-xs text-zinc-500">{course.durationText}</span>
+              <span className="text-xs text-muted">{course.durationText}</span>
             )}
           </div>
 
           {course.description && (
-            <p className="mt-3 text-sm text-zinc-400 line-clamp-3">{course.description}</p>
+            <p className="mt-3 text-sm text-ink-soft line-clamp-3">{course.description}</p>
           )}
 
           {course.themeTags.length > 0 && (
@@ -72,7 +72,7 @@ export function CourseCard({ course }: Props) {
               {course.themeTags.slice(0, 8).map((t) => (
                 <span
                   key={t}
-                  className="rounded-md bg-zinc-800 px-2 py-0.5 text-xs text-zinc-400"
+                  className="rounded-md bg-raised px-2 py-0.5 text-xs text-ink-soft"
                 >
                   {t}
                 </span>
@@ -82,7 +82,7 @@ export function CourseCard({ course }: Props) {
         </div>
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-zinc-800 pt-4">
+      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-4">
         <Button
           variant="primary"
           size="sm"

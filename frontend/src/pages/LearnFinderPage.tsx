@@ -45,8 +45,9 @@ export function LearnFinderPage() {
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="text-2xl font-bold text-zinc-100">LearnFinder</h1>
-        <p className="mt-1 text-sm text-zinc-400">
+        <p className="font-mono text-xs uppercase tracking-[0.12em] text-accent">05 · Formação</p>
+        <h1 className="mt-2 text-[30px] font-semibold leading-tight tracking-[-0.03em] text-ink">LearnFinder</h1>
+        <p className="mt-1 text-sm text-ink-soft">
           Ache certificações, cursos, pós-graduação e faculdade por tema, tipo e preço.
         </p>
       </header>
@@ -60,19 +61,19 @@ export function LearnFinderPage() {
       />
 
       {error && (
-        <div className="flex items-start gap-3 rounded-lg border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-200">
+        <div className="flex items-start gap-3 rounded-lg border border-danger/30 bg-danger/10 p-4 text-sm text-danger">
           <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0" />
           <div>
             <p className="font-medium">Erro ao buscar</p>
-            <p className="mt-0.5 text-red-200/80">{error}</p>
+            <p className="mt-0.5 text-danger/80">{error}</p>
           </div>
         </div>
       )}
 
       {warnings.length > 0 && (
-        <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-200">
+        <div className="rounded-lg border border-warning/30 bg-warning/10 p-4 text-sm text-warning">
           <p className="font-medium">Algumas fontes falharam:</p>
-          <ul className="mt-1 list-disc pl-5 text-amber-200/80">
+          <ul className="mt-1 list-disc pl-5 text-warning/80">
             {warnings.map((w, i) => (
               <li key={i}>{w}</li>
             ))}
@@ -81,14 +82,14 @@ export function LearnFinderPage() {
       )}
 
       {meta && !error && (
-        <div className="flex flex-wrap items-center gap-3 rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-4 text-sm text-emerald-200">
+        <div className="flex flex-wrap items-center gap-3 rounded-lg border border-success/20 bg-success/5 p-4 text-sm text-success">
           <CheckCircle2 className="h-4 w-4 flex-shrink-0" />
           <span>
             <strong>{meta.total}</strong> resultado{meta.total === 1 ? '' : 's'} encontrado
             {meta.total === 1 ? '' : 's'}
           </span>
           {meta.sources.length > 0 && (
-            <span className="ml-auto inline-flex items-center gap-1.5 text-xs text-emerald-300/80">
+            <span className="ml-auto inline-flex items-center gap-1.5 text-xs text-success/80">
               <Sparkles className="h-3 w-3" />
               fontes ao vivo: {meta.sources.join(', ')}
             </span>
@@ -106,10 +107,10 @@ export function LearnFinderPage() {
       )}
 
       {!hasSearched && !loading && (
-        <div className="rounded-xl border border-dashed border-zinc-800 px-8 py-16 text-center">
-          <Sparkles className="mx-auto h-8 w-8 text-zinc-700" />
-          <p className="mt-4 text-base font-medium text-zinc-300">Pronto pra começar?</p>
-          <p className="mt-1 text-sm text-zinc-500">
+        <div className="rounded-xl border border-dashed border-line px-8 py-16 text-center">
+          <Sparkles className="mx-auto h-8 w-8 text-muted" />
+          <p className="mt-4 text-base font-medium text-ink-soft">Pronto pra começar?</p>
+          <p className="mt-1 text-sm text-muted">
             Digite um tema (ex.: "red team") e clique em "Buscar".
           </p>
         </div>

@@ -54,8 +54,8 @@ export function FilterForm({ value, onChange, onSubmit, loading, sources }: Prop
     <Card>
       <CardHeader className="flex items-center justify-between">
         <div>
-          <h2 className="text-base font-semibold text-zinc-100">Buscar vagas</h2>
-          <p className="text-xs text-zinc-500">
+          <h2 className="text-base font-semibold text-ink">Buscar vagas</h2>
+          <p className="text-xs text-muted">
             Personalize os filtros e clique em buscar.
           </p>
         </div>
@@ -93,7 +93,7 @@ export function FilterForm({ value, onChange, onSubmit, loading, sources }: Prop
         </div>
 
         {value.keywords.length > 0 && (
-          <div className="grid gap-4 md:grid-cols-2 rounded-lg border border-zinc-800/60 bg-zinc-900/40 p-3">
+          <div className="grid gap-4 md:grid-cols-2 rounded-lg border border-line/60 bg-surface/40 p-3">
             <Field label="Como combinar palavras-chave">
               <Select
                 value={value.keywordMatch}
@@ -216,7 +216,7 @@ export function FilterForm({ value, onChange, onSubmit, loading, sources }: Prop
                 columns={3}
               />
               {disabledSources.length > 0 && (
-                <p className="mt-2 text-[11px] text-zinc-500">
+                <p className="mt-2 text-[11px] text-muted">
                   Desabilitadas:{' '}
                   {disabledSources.map((s) => s.name).join(', ')} — ative no
                   código (`enabled = True` no scraper) se quiser experimentar.

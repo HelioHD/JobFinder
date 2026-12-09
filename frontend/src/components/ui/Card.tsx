@@ -6,7 +6,7 @@ export function Card({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
     <div
       {...rest}
       className={cn(
-        'rounded-xl border border-zinc-800 bg-zinc-900/60 backdrop-blur-sm',
+        'rounded-[18px] border border-line bg-surface',
         className,
       )}
     />
@@ -14,7 +14,7 @@ export function Card({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
 }
 
 export function CardHeader({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
-  return <div {...rest} className={cn('border-b border-zinc-800 px-5 py-4', className)} />
+  return <div {...rest} className={cn('border-b border-line px-5 py-4', className)} />
 }
 
 export function CardBody({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
@@ -22,5 +22,5 @@ export function CardBody({ className, ...rest }: HTMLAttributes<HTMLDivElement>)
 }
 
 export function CardFooter({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
-  return <div {...rest} className={cn('border-t border-zinc-800 px-5 py-4', className)} />
+  return <div {...rest} className={cn('border-t border-line px-5 py-4', className)} />
 }

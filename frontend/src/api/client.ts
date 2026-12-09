@@ -16,6 +16,7 @@ import type {
   CourseSourceInfo,
   CoursesListResponse,
 } from './courseTypes'
+import type { CandidateProfile, ProfileImportResult } from './profileTypes'
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api'
 
@@ -40,6 +41,22 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     try {
       const body = await res.json()
       detail = body?.detail ?? JSON.stringify(body)
+    } catch {
+      // Non-JSON error body: keep statusText.
+    }
+    throw new ApiError(res.status, detail)
+  }
+  return res.json() as Promise<T>
+}
+
+async function upload<T>(path: string, file: File): Promise<T> {
+  const body = new FormData()
+  body.append('file', file)
+  const res = await fetch(`${BASE_URL}${path}`, { method: 'POST', body })
+  if (!res.ok) {
+    let detail = res.statusText
+    try {
+      detail = (await res.json())?.detail ?? detail
     } catch {
       // Non-JSON error body: keep statusText.
     }
@@ -105,6 +122,18 @@ export const courseApi = {
     }),
   listCourses: (limit = 50, offset = 0) =>
     request<CoursesListResponse>(`/courses?limit=${limit}&offset=${offset}`),
+}
+
+export const profileApi = {
+  get: () => request<CandidateProfile>('/profile'),
+  save: (profile: CandidateProfile) =>
+    request<CandidateProfile>('/profile', {
+      method: 'PUT',
+      body: JSON.stringify(profile),
+    }),
+  aiStatus: () => request<{ available: boolean }>('/profile/ai-status'),
+  importLinkedIn: (file: File) => upload<ProfileImportResult>('/profile/import/linkedin', file),
+  importPdf: (file: File) => upload<ProfileImportResult>('/profile/import/pdf', file),
 }
 
 export { ApiError }
