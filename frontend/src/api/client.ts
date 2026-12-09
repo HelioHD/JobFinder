@@ -17,6 +17,7 @@ import type {
   CoursesListResponse,
 } from './courseTypes'
 import type { CandidateProfile, ProfileImportResult } from './profileTypes'
+import type { RankedJob, RankedJobsResponse, ScoringStatus } from './scoreTypes'
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api'
 
@@ -134,6 +135,20 @@ export const profileApi = {
   aiStatus: () => request<{ available: boolean }>('/profile/ai-status'),
   importLinkedIn: (file: File) => upload<ProfileImportResult>('/profile/import/linkedin', file),
   importPdf: (file: File) => upload<ProfileImportResult>('/profile/import/pdf', file),
+}
+
+export const scoreApi = {
+  ranked: (limit = 50, offset = 0, minScore = 0, maxAgeDays = 30) =>
+    request<RankedJobsResponse>(
+      `/scores/ranked?limit=${limit}&offset=${offset}&minScore=${minScore}&maxAgeDays=${maxAgeDays}`,
+    ),
+  status: () => request<ScoringStatus>('/scores/status'),
+  run: (limit: number, maxAgeDays: number) =>
+    request<ScoringStatus>('/scores/run', {
+      method: 'POST',
+      body: JSON.stringify({ limit, maxAgeDays }),
+    }),
+  rescore: (jobId: string) => request<RankedJob>(`/scores/${jobId}/rescore`, { method: 'POST' }),
 }
 
 export { ApiError }

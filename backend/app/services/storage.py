@@ -76,6 +76,11 @@ def upsertJobs(incoming: Iterable[Job]) -> tuple[list[Job], int]:
     return list(canonical.values()), inserted
 
 
+def updateJob(job: Job) -> None:
+    with transaction() as conn:
+        conn.execute("UPDATE jobs SET data = ? WHERE id = ?", (toJson(job), job.id))
+
+
 def loadFilters() -> list[SavedFilter]:
     rows = query("SELECT data FROM savedFilters ORDER BY createdAt")
     return [SavedFilter.model_validate_json(row["data"]) for row in rows]

@@ -42,7 +42,7 @@ export function JobsPage() {
     <div className="space-y-6">
       <header className="flex items-end justify-between">
         <div>
-          <p className="font-mono text-xs uppercase tracking-[0.12em] text-accent">02 · Banco de vagas</p>
+          <p className="font-mono text-xs uppercase tracking-[0.12em] text-accent">03 · Banco de vagas</p>
           <h1 className="mt-2 text-[30px] font-semibold leading-tight tracking-[-0.03em] text-ink">Vagas coletadas</h1>
           <p className="mt-1 text-sm text-ink-soft">
             Tudo que já foi salvo nas buscas anteriores. {total > 0 && <span>Total: {total}</span>}

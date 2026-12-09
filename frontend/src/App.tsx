@@ -6,12 +6,14 @@ import { FiltersPage } from './pages/FiltersPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { LearnFinderPage } from './pages/LearnFinderPage'
 import { ProfilePage } from './pages/ProfilePage'
+import { MatchesPage } from './pages/MatchesPage'
 
 function App() {
   return (
     <Layout>
       <Routes>
         <Route path="/" element={<SearchPage />} />
+        <Route path="/matches" element={<MatchesPage />} />
         <Route path="/jobs" element={<JobsPage />} />
         <Route path="/saved" element={<FiltersPage />} />
         <Route path="/profile" element={<ProfilePage />} />

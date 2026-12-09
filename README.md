@@ -4,7 +4,7 @@
 
 Personal job search site that pulls listings from several sources (Vagas.com, InfoJobs, Indeed Brasil, Trampos.co, public LinkedIn, We Work Remotely, Remotive, Arbeitnow) with fully customizable filters (job type, on-site / remote Brazil / remote worldwide, keywords, salary, seniority, **specific neighborhood/region**...) and emails the chosen listings.
 
-> **Current status**: stages 1–10 done. **9 registered sources** (8 active + Google Jobs as a manual toggle), saved filters, automatic email alerts (Gmail SMTP), SQLite database, cross-source deduplication and a candidate profile imported from LinkedIn or a PDF CV.
+> **Current status**: stages 1–11 done. **9 registered sources** (8 active + Google Jobs as a manual toggle), saved filters, automatic email alerts (Gmail SMTP), SQLite database, cross-source deduplication a candidate profile imported from LinkedIn or a PDF CV, and jobs ranked against that profile by a local AI.
 
 ## Roadmap
 
@@ -18,7 +18,7 @@ Personal job search site that pulls listings from several sources (Vagas.com, In
 - [x] **Stage 8** — **LearnFinder**: new tab to find certifications/courses/postgrad/college by topic and price (see its section below)
 - [x] **Stage 9** — Foundation: camelCase codebase, **SQLite** instead of JSON files (automatic migration), **cross-source deduplication**, LinkedIn geoId fix
 - [x] **Stage 10** — Candidate profile + CV/LinkedIn import (PDF or export ZIP) + Delfino UI
-- [ ] **Stage 11** — Job scoring with local AI (Ollama)
+- [x] **Stage 11** — Job scoring with local AI (Ollama)
 - [ ] **Stage 12** — LinkedIn profile analyzer (profile vs stored jobs, suggested copy, consistency with the CV)
 - [ ] **Stage 13** — Application tracker
 - [ ] **Stage 14** — Email applications through an approval queue
@@ -64,6 +64,37 @@ imported data**. Two details that matter for quality on local hardware
 Ollama is marked required (with optional fields the model returned empty
 lists instead of extracting them), and the context is capped at 8k tokens so
 the model fits entirely in VRAM (16k spilled to the CPU and took 2+ minutes).
+
+## Job scoring (stage 11)
+
+The **For you** tab (`/matches`) ranks stored jobs against the profile in two layers:
+
+1. **Quick estimate** for every job, no AI, recomputed whenever the profile
+   changes (`app/services/quick_score.py`): desired role vs title (up to 40),
+   skills found in the job (up to 30), work mode / region (20), seniority (10).
+   Any deal-breaker caps it at 15.
+2. **AI assessment** for the best N by quick estimate, in the background
+   (`app/services/scoring_service.py`): score 0–100, verdict, one-line reason,
+   what you have (+) and what is missing (−). About 5–10 s per job on qwen3:8b.
+
+Lessons that shaped it:
+
+- **Most listings carry no description.** LinkedIn, InfoJobs and Indeed list
+  only title, company and city (about 180 of 282 stored jobs). Scored on the
+  title alone, the model invented requirements. Before assessing, each
+  title-only job gets its full text from the job page
+  (`app/services/job_details.py`): LinkedIn's `jobs-guest/.../jobPosting/{id}`,
+  otherwise the page's JSON-LD `JobPosting`. Indeed blocks plain HTTP and is
+  skipped. With real descriptions the ranking changed a lot: a "Backend
+  Developer" at a large retailer turned out to require Java/Spring, and several
+  "Node.js Developer (Remote)" posts were AI-training gigs.
+- **Deal-breakers are matched in code, not by the model**, which flagged terms
+  that were not in the job.
+- The prompt forbids listing as a gap a skill the profile already has, and
+  marks jobs whose description could not be fetched (the UI says so and offers
+  "Re-assess").
+- **Age filter**, 30 days by default: there is no point ranking a 7-month-old
+  posting.
 
 ## Look and feel
 
@@ -203,6 +234,10 @@ API at `http://127.0.0.1:8765` (docs at `/docs`). App at `http://localhost:5173`
 | GET  | `/profile/ai-status` | Whether Ollama and the configured model are available |
 | POST | `/profile/import/linkedin` | Parse a LinkedIn export ZIP (multipart `file`), returns a draft |
 | POST | `/profile/import/pdf` | Parse a PDF CV with the local model (multipart `file`), returns a draft |
+| GET  | `/scores/ranked?limit=&offset=&minScore=&maxAgeDays=` | Jobs ranked against the profile |
+| POST | `/scores/run` | Start background AI scoring of the best N (`{limit, maxAgeDays}`) |
+| GET  | `/scores/status` | Progress of the background scoring |
+| POST | `/scores/{jobId}/rescore` | Re-fetch the description and re-assess one job |
 
 ## Email setup (Gmail SMTP)
 
@@ -262,6 +297,7 @@ JobFinder/
 │   │   │   ├── filters.py           # CRUD + run-now + test-email
 │   │   │   ├── courses.py           # LearnFinder
 │   │   │   ├── profile.py           # candidate profile + imports
+│   │   │   ├── scores.py            # ranking + AI scoring
 │   │   │   └── settings.py          # /settings (SMTP + scheduler status)
 │   │   ├── models/                  # job.py (Job, JobFilter, SavedFilter, enums) + course.py + profile.py
 │   │   ├── scrapers/                # arbeitnow, infojobs, remotive,
@@ -275,6 +311,9 @@ JobFinder/
 │   │       ├── linkedin_import.py   # LinkedIn export ZIP → profile draft
 │   │       ├── pdf_import.py        # PDF text + local AI → profile draft
 │   │       ├── ollama_client.py     # structured JSON from the local model
+│   │       ├── quick_score.py       # AI-free estimate per job
+│   │       ├── scoring_service.py   # AI assessment queue + ranking
+│   │       ├── job_details.py       # full description from the job page
 │   │       ├── matcher.py           # word boundaries, aliases, accent-insensitive
 │   │       ├── scrape_service.py    # orchestrates scrapers
 │   │       ├── email_service.py     # Gmail SMTP + HTML templates
@@ -297,6 +336,7 @@ JobFinder/
 │   │   └── pages/
 │   │       ├── SearchPage.tsx       # live search + save as alert
 │   │       ├── JobsPage.tsx         # stored jobs
+│   │       ├── MatchesPage.tsx      # jobs ranked for you
 │   │       ├── ProfilePage.tsx      # candidate profile + imports
 │   │       ├── FiltersPage.tsx      # saved filters + actions
 │   │       └── SettingsPage.tsx     # SMTP + scheduler

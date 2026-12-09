@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Building2, MapPin, ExternalLink, Mail, Globe, Clock } from 'lucide-react'
 import { JOB_TYPE_LABELS, SOURCE_LABELS, type Job } from '../api/types'
 import { Badge } from './ui/Badge'
@@ -6,6 +7,9 @@ import { Button } from './ui/Button'
 interface Props {
   job: Job
   onSendEmail?: (job: Job) => void
+  aside?: ReactNode
+  actions?: ReactNode
+  children?: ReactNode
 }
 
 function timeAgo(iso: string | null): string {
@@ -24,9 +28,9 @@ function timeAgo(iso: string | null): string {
   return `há ${mo}mo`
 }
 
-export function JobCard({ job, onSendEmail }: Props) {
+export function JobCard({ job, onSendEmail, aside, actions, children }: Props) {
   return (
-    <article className="group relative rounded-xl border border-line bg-surface/60 p-5 transition-colors hover:border-muted hover:bg-surface">
+    <article className="group relative rounded-[18px] border border-line bg-surface p-5 transition-colors hover:border-muted">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -94,7 +98,10 @@ export function JobCard({ job, onSendEmail }: Props) {
             </div>
           )}
         </div>
+        {aside}
       </div>
+
+      {children}
 
       <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-4">
         <Button
@@ -114,6 +121,23 @@ export function JobCard({ job, onSendEmail }: Props) {
           >
             Enviar por e-mail
           </Button>
+        )}
+        {actions}
+        {job.alsoOn.length > 0 && (
+          <span className="ml-auto flex flex-wrap items-center gap-2 font-mono text-[11.5px] text-muted">
+            também no
+            {job.alsoOn.map((listing) => (
+              <a
+                key={listing.url}
+                href={listing.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-accent underline-offset-2 hover:underline"
+              >
+                {SOURCE_LABELS[listing.source] ?? listing.source}
+              </a>
+            ))}
+          </span>
         )}
       </div>
     </article>

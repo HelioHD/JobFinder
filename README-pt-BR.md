@@ -4,7 +4,7 @@
 
 Site pessoal pra buscar vagas em várias fontes (Vagas.com, InfoJobs, Indeed Brasil, Trampos.co, LinkedIn público, We Work Remotely, Remotive, Arbeitnow) com filtros totalmente personalizáveis (tipo de vaga, presencial / remoto BR / remoto mundo, palavras-chave, salário, senioridade, **bairro/região específica**...) e envio das vagas escolhidas por e-mail.
 
-> **Status atual**: Etapas 1–10 concluídas. **9 fontes registradas** (8 ativas + Google Jobs como toggle manual), filtros salvos, alertas automáticos por e-mail (Gmail SMTP), banco SQLite, deduplicação entre fontes e perfil do candidato importado do LinkedIn ou de um currículo em PDF.
+> **Status atual**: Etapas 1–11 concluídas. **9 fontes registradas** (8 ativas + Google Jobs como toggle manual), filtros salvos, alertas automáticos por e-mail (Gmail SMTP), banco SQLite, deduplicação entre fontes perfil do candidato importado do LinkedIn ou de um currículo em PDF, e vagas ranqueadas contra esse perfil por IA local.
 
 ## Roadmap por etapas
 
@@ -18,7 +18,7 @@ Site pessoal pra buscar vagas em várias fontes (Vagas.com, InfoJobs, Indeed Bra
 - [x] **Etapa 8** — **LearnFinder**: aba nova pra achar certificação/curso/pós/faculdade por tema e preço (ver seção própria abaixo)
 - [x] **Etapa 9** — Base: código em camelCase, **SQLite** no lugar dos JSON (migração automática), **deduplicação entre fontes**, correção dos geoIds do LinkedIn
 - [x] **Etapa 10** — Perfil do candidato + importação de CV/LinkedIn (PDF ou ZIP de exportação) + Delfino UI
-- [ ] **Etapa 11** — Pontuação das vagas com IA local (Ollama)
+- [x] **Etapa 11** — Pontuação das vagas com IA local (Ollama)
 - [ ] **Etapa 12** — Analisador do perfil do LinkedIn (perfil x vagas do banco, texto sugerido, consistência com o CV)
 - [ ] **Etapa 13** — Tracker de candidaturas
 - [ ] **Etapa 14** — Envio por e-mail com fila de aprovação
@@ -65,6 +65,36 @@ JSON enviado ao Ollama é marcado como obrigatório (com campos opcionais o
 modelo devolvia listas vazias em vez de extrair), e o contexto fica em 8k
 tokens pra o modelo caber inteiro na VRAM (com 16k ele transbordava pra CPU e
 levava mais de 2 minutos).
+
+## Pontuação das vagas (etapa 11)
+
+A aba **Para você** (`/matches`) ranqueia as vagas do banco contra o perfil em duas camadas:
+
+1. **Estimativa rápida** em toda vaga, sem IA, recalculada sempre que o perfil
+   muda (`app/services/quick_score.py`): cargo desejado x título (até 40),
+   competências encontradas na vaga (até 30), modalidade/região (20),
+   senioridade (10). Qualquer item de "não aceito" limita a nota a 15.
+2. **Avaliação da IA** nas N melhores pela estimativa, em segundo plano
+   (`app/services/scoring_service.py`): nota 0–100, veredito, motivo em uma
+   frase, o que você tem (+) e o que falta (−). Cerca de 5–10 s por vaga no qwen3:8b.
+
+Lições que moldaram o desenho:
+
+- **A maioria das vagas vem sem descrição.** LinkedIn, InfoJobs e Indeed só
+  listam título, empresa e cidade (umas 180 das 282 vagas guardadas). Avaliando
+  só pelo título, o modelo inventava requisitos. Antes da avaliação, cada vaga
+  só com título ganha o texto completo da página dela
+  (`app/services/job_details.py`): o `jobs-guest/.../jobPosting/{id}` do
+  LinkedIn, ou o JSON-LD `JobPosting` da página. O Indeed bloqueia HTTP simples
+  e fica de fora. Com a descrição real o ranking mudou muito: um "Desenvolvedor
+  Backend" de um grande varejista pedia Java/Spring, e várias vagas "Node.js
+  Developer (Remote)" eram trabalho de treinar IA.
+- **O "não aceito" é checado no código, não pelo modelo**, que apontava termos
+  que não estavam na vaga.
+- O prompt proíbe listar como lacuna uma competência que o perfil já tem, e
+  marca as vagas cuja descrição não pôde ser buscada (a tela avisa e oferece
+  "Reavaliar").
+- **Filtro de idade**, 30 dias por padrão: não faz sentido ranquear vaga de 7 meses.
 
 ## Visual
 
@@ -204,6 +234,10 @@ API em `http://127.0.0.1:8765` (docs em `/docs`). App em `http://localhost:5173`
 | GET  | `/profile/ai-status` | Se o Ollama e o modelo configurado estão disponíveis |
 | POST | `/profile/import/linkedin` | Lê um ZIP de exportação do LinkedIn (multipart `file`) e devolve um rascunho |
 | POST | `/profile/import/pdf` | Lê um currículo PDF com o modelo local (multipart `file`) e devolve um rascunho |
+| GET  | `/scores/ranked?limit=&offset=&minScore=&maxAgeDays=` | Vagas ranqueadas contra o perfil |
+| POST | `/scores/run` | Inicia a avaliação com IA das N melhores em segundo plano (`{limit, maxAgeDays}`) |
+| GET  | `/scores/status` | Progresso da avaliação em segundo plano |
+| POST | `/scores/{jobId}/rescore` | Busca a descrição de novo e reavalia uma vaga |
 
 ## Configurando e-mail (Gmail SMTP)
 
@@ -263,6 +297,7 @@ JobFinder/
 │   │   │   ├── filters.py           # CRUD + run-now + test-email
 │   │   │   ├── courses.py           # LearnFinder
 │   │   │   ├── profile.py           # perfil do candidato + importações
+│   │   │   ├── scores.py            # ranking + pontuação com IA
 │   │   │   └── settings.py          # /settings (status SMTP + scheduler)
 │   │   ├── models/                  # job.py (Job, JobFilter, SavedFilter, enums) + course.py + profile.py
 │   │   ├── scrapers/                # arbeitnow, infojobs, remotive,
@@ -276,6 +311,9 @@ JobFinder/
 │   │       ├── linkedin_import.py   # ZIP do LinkedIn → rascunho do perfil
 │   │       ├── pdf_import.py        # texto do PDF + IA local → rascunho do perfil
 │   │       ├── ollama_client.py     # JSON estruturado do modelo local
+│   │       ├── quick_score.py       # estimativa sem IA por vaga
+│   │       ├── scoring_service.py   # fila de avaliação da IA + ranking
+│   │       ├── job_details.py       # descrição completa da página da vaga
 │   │       ├── matcher.py           # word-boundary, aliases, accent-insensitive
 │   │       ├── scrape_service.py    # orquestra scrapers
 │   │       ├── email_service.py     # SMTP Gmail + templates HTML
@@ -298,6 +336,7 @@ JobFinder/
 │   │   └── pages/
 │   │       ├── SearchPage.tsx       # busca ao vivo + salvar como alerta
 │   │       ├── JobsPage.tsx         # vagas persistidas
+│   │       ├── MatchesPage.tsx      # vagas ranqueadas pra você
 │   │       ├── ProfilePage.tsx      # perfil do candidato + importações
 │   │       ├── FiltersPage.tsx      # filtros salvos + ações
 │   │       └── SettingsPage.tsx     # SMTP + scheduler

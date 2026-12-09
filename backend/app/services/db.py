@@ -50,6 +50,17 @@ MIGRATIONS: list[str] = [
         data TEXT NOT NULL
     );
     """,
+    """
+    CREATE TABLE jobScores (
+        jobId TEXT PRIMARY KEY REFERENCES jobs (id) ON DELETE CASCADE,
+        profileHash TEXT NOT NULL,
+        quickScore INTEGER NOT NULL,
+        finalScore INTEGER NOT NULL,
+        hasAi INTEGER NOT NULL DEFAULT 0,
+        data TEXT NOT NULL
+    );
+    CREATE INDEX jobScoresRank ON jobScores (profileHash, finalScore DESC);
+    """,
 ]
 
 lock = threading.RLock()

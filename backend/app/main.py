@@ -10,6 +10,7 @@ from app.api.courses import router as coursesRouter
 from app.api.filters import router as filtersRouter
 from app.api.jobs import router as jobsRouter
 from app.api.profile import router as profileRouter
+from app.api.scores import router as scoresRouter
 from app.api.settings import router as settingsRouter
 from app.bootstrap import init
 from app.config import getSettings
@@ -34,7 +35,7 @@ async def lifespan(_: FastAPI):  # noqa: ANN201
 app = FastAPI(
     title="JobFinder API",
     description="Busca de vagas multi-fonte com filtros customizáveis e alertas por e-mail.",
-    version="0.10.0",
+    version="0.11.0",
     lifespan=lifespan,
 )
 
@@ -63,3 +64,4 @@ app.include_router(filtersRouter)
 app.include_router(settingsRouter)
 app.include_router(coursesRouter)
 app.include_router(profileRouter)
+app.include_router(scoresRouter)

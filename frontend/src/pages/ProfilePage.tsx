@@ -109,7 +109,7 @@ export function ProfilePage() {
   return (
     <div className="flex flex-col gap-6 pb-24">
       <header>
-        <p className="font-mono text-xs uppercase tracking-[0.12em] text-accent">04 · Candidato</p>
+        <p className="font-mono text-xs uppercase tracking-[0.12em] text-accent">05 · Candidato</p>
         <h1 className="mt-2 text-[30px] font-semibold leading-tight tracking-[-0.03em] text-ink">Meu perfil</h1>
         <p className="mt-1 max-w-[65ch] text-sm text-ink-soft">
           A base que a IA vai usar pra pontuar vagas, sugerir texto pro LinkedIn e preparar candidaturas.
