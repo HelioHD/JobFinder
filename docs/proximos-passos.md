@@ -14,32 +14,26 @@ O que cada etapa faz em detalhe está nos READMEs (`README.md` / `README-pt-BR.m
 | 12 | Aba "Análise LinkedIn": termos do mercado x LinkedIn/CV, LinkedIn x currículo, textos sugeridos | `b62fe28` |
 | 13 | Aba "Currículo": PDF + Word no formato ATS, teste de leitura, banca de 7 avaliadores por vaga | `679a49f` |
 | 14 | Aba "Candidaturas": quadro, Salvar/Candidatei em todo card, follow-up depois de 7 dias | `2ca86a4` |
+| 15 | Aba "Envios": IA escreve o e-mail de candidatura, fila de aprovação, envio pelo Gmail com currículo anexo, limite diário | `04f0935` |
 
 Tudo em `main`, **sem push** pro GitHub ainda.
 
 ## Falta você fazer (antes de tudo)
 
-1. **Importar o currículo real** (PDF) em "Meu perfil".
-2. **Importar o LinkedIn real** (ZIP de dados ou "Salvar como PDF" do perfil), separado do currículo,
-   pra comparação LinkedIn x currículo funcionar.
-3. Conferir e completar o perfil (cargos desejados, modalidade, região, "não aceito").
-4. **Fazer uma busca nova**: o banco tem muita vaga com 100–300 dias, e "Para você" só mostra os
-   últimos 30 dias.
-5. Rodar uma banca numa vaga real e ver se o resultado presta com o seu currículo.
+Conferido em 09/12/2026: o LinkedIn entrou (importado duas vezes, ambos `Profile.pdf`), mas **o currículo não**.
 
-Sem isso, "Para você", "Análise LinkedIn" e "Currículo" não mostram nada.
+1. **Importar o currículo real** (PDF) em "Meu perfil". Sem ele, a comparação LinkedIn x currículo e a banca
+   não funcionam, e a fila de envios anexa o currículo gerado do perfil em vez do seu PDF.
+2. **Preencher as preferências** (cargos desejados, nível, modalidade, região, "não aceito"): estão vazias.
+3. **Fazer uma busca nova**: das 283 vagas do banco só 5 são dos últimos 30 dias.
+4. Rodar uma banca numa vaga real e ver se o resultado presta com o seu currículo.
+5. **Primeiro envio de teste pra você mesmo**: prepare uma candidatura numa vaga que você **não** quer (depois
+   do envio a fila não deixa mandar de novo pra mesma vaga), troque o "Para" pelo seu e-mail e envie. Confere
+   anexo, assinatura e como chega. Depois apague essa candidatura do quadro (conta no limite do dia).
+6. Conferir o e-mail da assinatura: o remetente é `helio.delfinola@gmail.com` (do `.env`) e o perfil tem
+   `helhinho10@gmail.com`. As respostas vão pro e-mail do perfil (Reply-To). Se quiser outro, mude em "Meu perfil".
 
 ## Próximas etapas
-
-### 15. Envio de candidatura por e-mail com fila de aprovação
-- Vagas que pedem candidatura por e-mail: achar o e-mail na descrição.
-- A IA rascunha o e-mail (assunto + corpo curto), anexando o currículo da banca daquela vaga
-  ou o currículo base.
-- **Fila de aprovação:** nada sai sem você aprovar. Dá pra editar, aprovar com 1 clique ou descartar.
-- Envio pelo Gmail SMTP que já está configurado. Ao enviar, a candidatura vai sozinha pra
-  "Candidatei" no quadro.
-- Limite diário de envios, e registro de tudo o que foi enviado.
-- Portais (LinkedIn, Gupy, InfoJobs): nada automático (risco de banir a conta), só o texto pronto pra colar.
 
 ### 16. Scraping confiável
 - Painel de saúde por fonte: último sucesso, vagas trazidas, erros.
@@ -55,7 +49,8 @@ Sem isso, "Para você", "Análise LinkedIn" e "Currículo" não mostram nada.
 ## Decisões já tomadas
 
 - IA **local** (Ollama `qwen3:8b`), rodando no PC.
-- Envio em seu nome só com aprovação (etapa 15). Nada de Easy Apply automático.
+- Envio em seu nome só com aprovação (etapa 15, feita). Nada de Easy Apply automático.
+- E-mail de candidatura em texto simples, saindo da conta do `.env`, com Reply-To pro e-mail do perfil.
 - Ler o perfil do LinkedIn **pelo link: não** (o LinkedIn bloqueia sem login, e logar arrisca a conta).
 - Todo texto gerado pela IA é rascunho pra revisar.
 
@@ -64,6 +59,11 @@ Sem isso, "Para você", "Análise LinkedIn" e "Currículo" não mostram nada.
 - A banca leva de 2 a 5 minutos por vaga, e às vezes ainda solta uma frase genérica.
 - O Indeed vem sem descrição, então a nota dessas vagas é menos confiável.
 - Não há testes automatizados ainda (entram na etapa 16).
+- Poucas vagas trazem e-mail no anúncio (2 das 283 do banco hoje). Na maioria, o caminho é "Copiar texto" +
+  "Candidatei pelo site", ou colar o e-mail que você achar.
+- O e-mail leva de 20 segundos a 2 minutos pra ser escrito (a primeira vez demora mais, o modelo carrega).
+- A carta às vezes sai genérica ("Minha experiência inclui ...") quando a IA cita coisas que não estão no
+  currículo e as frases são cortadas. Leia sempre antes de aprovar.
 - A banca que estiver rodando quando o servidor reinicia fica marcada como "falhou"; é só chamar de novo.
 - O Vite do `start.bat` às vezes não percebe mudança de arquivo; se a tela parecer velha, reinicie.
-- Os branches `feature/stage-*` locais já estão em `main` e podem ser apagados.
+- Os branches `feature/stage-*` locais (inclusive `feature/stage-15-outbox`) já estão em `main` e podem ser apagados.
