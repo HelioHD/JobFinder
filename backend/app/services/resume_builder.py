@@ -11,7 +11,7 @@ from docx.shared import Pt, RGBColor
 
 from app.models.profile import CandidateProfile
 from app.models.resume import ReadabilityCheck, ResumeDocument, ResumeEducation, ResumeExperience
-from app.services.dedup import normalizeText
+from app.services.dedup import normalizeText, stripAccents
 from app.services.pdf_import import extractText
 
 # Headings most ATS parsers recognize; fancy names ("Minha jornada") get misfiled.
@@ -25,6 +25,11 @@ HEADINGS = {
 }
 PLACEHOLDER = "[PREENCHER"
 BULLET_PREFIX = re.compile(r"^\s*[•\-–*·]\s*")
+
+
+def fileName(fullName: str, extension: str) -> str:
+    base = re.sub(r"[^\w]+", "-", stripAccents(fullName.strip()), flags=re.ASCII).strip("-") or "curriculo"
+    return f"curriculo-{base}.{extension}".lower()
 
 
 def period(start: str, end: str) -> str:

@@ -196,7 +196,7 @@ export function ReviewPage() {
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <Link to="/resume" className="inline-flex items-center gap-1 font-mono text-xs uppercase tracking-[0.12em] text-accent">
-            <ArrowLeft size={13} /> 08 · Currículo
+            <ArrowLeft size={13} /> 09 · Currículo
           </Link>
           <h1 className="mt-2 text-[30px] font-semibold leading-tight tracking-[-0.03em] text-ink">
             Banca: {review?.jobTitle || 'vaga colada'}

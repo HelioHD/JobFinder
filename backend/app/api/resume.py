@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import re
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Response
@@ -18,11 +17,6 @@ MEDIA_TYPES = {
 }
 
 
-def fileName(resume: ResumeDocument, extension: str) -> str:
-    base = re.sub(r"[^\w]+", "-", resume.fullName.strip(), flags=re.ASCII).strip("-") or "curriculo"
-    return f"curriculo-{base}.{extension}".lower()
-
-
 @router.get("/resume/base", response_model=ResumeDocument)
 async def baseResume() -> ResumeDocument:
     return resume_builder.fromProfile(storage.loadProfile())
@@ -34,7 +28,7 @@ async def renderResume(resume: ResumeDocument, format: Literal["pdf", "docx"] = 
     return Response(
         content=content,
         media_type=MEDIA_TYPES[format],
-        headers={"Content-Disposition": f'attachment; filename="{fileName(resume, format)}"'},
+        headers={"Content-Disposition": f'attachment; filename="{resume_builder.fileName(resume.fullName, format)}"'},
     )
 
 

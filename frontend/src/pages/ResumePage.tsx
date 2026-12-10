@@ -68,7 +68,7 @@ export function ResumePage() {
   return (
     <div className="flex flex-col gap-6">
       <header>
-        <p className="font-mono text-xs uppercase tracking-[0.12em] text-accent">08 · Currículo</p>
+        <p className="font-mono text-xs uppercase tracking-[0.12em] text-accent">09 · Currículo</p>
         <h1 className="mt-2 text-[30px] font-semibold leading-tight tracking-[-0.03em] text-ink">Currículo e banca</h1>
         <p className="mt-1 max-w-[65ch] text-sm text-ink-soft">
           Gera seu currículo num formato que os filtros automáticos de RH leem sem erro, e põe ele na frente de uma

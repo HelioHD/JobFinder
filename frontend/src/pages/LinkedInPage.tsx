@@ -113,7 +113,7 @@ export function LinkedInPage() {
   return (
     <div className="flex flex-col gap-6">
       <header>
-        <p className="font-mono text-xs uppercase tracking-[0.12em] text-accent">07 · LinkedIn</p>
+        <p className="font-mono text-xs uppercase tracking-[0.12em] text-accent">08 · LinkedIn</p>
         <h1 className="mt-2 text-[30px] font-semibold leading-tight tracking-[-0.03em] text-ink">
           Análise do seu LinkedIn
         </h1>

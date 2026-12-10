@@ -22,7 +22,7 @@ Site pessoal pra buscar vagas em várias fontes (Vagas.com, InfoJobs, Indeed Bra
 - [x] **Etapa 12** — Analisador do perfil do LinkedIn (perfil x vagas do banco, texto sugerido, consistência com o CV)
 - [x] **Etapa 13** — Banca do currículo (sete avaliadores por vaga) + gerador de currículo para ATS (PDF + Word)
 - [x] **Etapa 14** — Tracker de candidaturas
-- [ ] **Etapa 15** — Envio por e-mail com fila de aprovação
+- [x] **Etapa 15** — Envio por e-mail com fila de aprovação
 - [ ] **Etapa 16** — Scraping confiável (painel de saúde, testes, Gupy)
 - [ ] **Etapa 17** — UX (dashboard do dia, CSV, resumo diário)
 
@@ -201,6 +201,41 @@ não passou, desisti).
   das enviadas que chegou a entrevista, teste, proposta ou recusa; só aparece a
   partir de 5 enviadas, porque com menos não diz nada).
 
+## Fila de envios: candidatura por e-mail com aprovação (etapa 15)
+
+A aba **Envios** (`/outbox`) guarda os e-mails de candidatura escritos pela IA
+local. **Nada sai sem você aprovar.**
+
+- **"Preparar candidatura"**, em qualquer card de vaga, busca a descrição
+  completa quando ela falta, procura um e-mail no anúncio e escreve o rascunho:
+  assunto, dois parágrafos curtos e sua assinatura. A aba também lista as vagas
+  dos últimos 60 dias que têm e-mail no anúncio.
+- A IA escreve só o miolo (por que essa vaga e o que da sua experiência real
+  combina com ela). Saudação, despedida e assinatura vêm do código e do seu
+  perfil. Se o anúncio é em inglês, o e-mail sai em inglês.
+- **Proteções contra invenção**, reaproveitando as regras da etapa 13: frase que
+  cita tecnologia que não está no seu currículo é cortada (e aparece listada,
+  pra você escrever do seu jeito se for verdade), frase em português precisa
+  ter a maior parte das palavras no seu currículo, número que você nunca
+  escreveu vira `[PREENCHER]`, e tempo de experiência ("3+ anos") também, a não
+  ser que o currículo tenha esse número com essa unidade. Sobrou `[PREENCHER]`,
+  o envio fica bloqueado.
+- Se o anúncio pede um assunto (`assunto: "..."`), ele é usado.
+- **Anexo:** o currículo reescrito pela banca dessa vaga (etapa 13), se houver;
+  senão o PDF que você importou; senão o currículo gerado do perfil. "Ver PDF"
+  abre exatamente o que vai anexado.
+- **Aprovar e enviar** manda pelo Gmail SMTP (a conta do `.env`), em texto
+  simples, com seu nome como remetente e `Reply-To` apontando pro e-mail do seu
+  perfil quando ele é outro. O Gmail guarda uma cópia em Enviados.
+- Depois do envio, a vaga vai pra **Candidatei** no quadro, com o destinatário
+  como contato e o currículo ligado. Vaga por site (LinkedIn, Gupy, InfoJobs)
+  usa **Copiar texto** + **"Candidatei pelo site"**; nada ali é automático,
+  porque isso arrisca a conta.
+- **Segurança:** limite diário (`DAILY_SEND_LIMIT`, padrão 10); cada vaga só
+  recebe uma candidatura; o envio reserva o rascunho dentro de uma transação,
+  então clique duplo não manda duas vezes; envio interrompido por reinício
+  volta como rascunho com aviso pra conferir a pasta Enviados antes.
+
 ## Visual
 
 A interface segue a base **Delfino UI**, comum aos projetos do autor:
@@ -361,6 +396,15 @@ API em `http://127.0.0.1:8765` (docs em `/docs`). App em `http://localhost:5173`
 | POST | `/applications` | Acompanha uma vaga (`{jobId, status}`) ou uma entrada manual (`{jobTitle, company, url}`); devolve a existente se a vaga já estiver acompanhada |
 | PATCH | `/applications/{id}` | Muda situação (com anotação), próximo passo, contato, anotações, currículo ligado |
 | DELETE | `/applications/{id}` | Para de acompanhar |
+| GET  | `/outbox/status` | Remetente, enviados hoje x limite diário, rascunhos esperando |
+| GET  | `/outbox/drafts` | Rascunhos esperando e histórico de envios |
+| GET  | `/outbox/jobs-with-email` | Vagas salvas (últimos 60 dias) com e-mail no anúncio |
+| POST | `/outbox/drafts` | Escreve a candidatura pra `{jobId}` (devolve o rascunho aberto, se houver) |
+| PATCH | `/outbox/drafts/{id}` | Edita destinatário, assunto, corpo ou anexo |
+| GET  | `/outbox/drafts/{id}/attachment` | O PDF que vai anexado |
+| POST | `/outbox/drafts/{id}/send` | Aprova e envia; move a vaga pra Candidatei |
+| POST | `/outbox/drafts/{id}/applied-elsewhere` | Marca como candidatura feita pelo site |
+| DELETE | `/outbox/drafts/{id}` | Descarta um rascunho que não saiu |
 
 ## Configurando e-mail (Gmail SMTP)
 
@@ -375,6 +419,7 @@ API em `http://127.0.0.1:8765` (docs em `/docs`). App em `http://localhost:5173`
 4. Reinicie o backend e teste em **Configurações → Enviar e-mail de teste**.
 
 Opcional, pra IA local: `OLLAMA_URL` (padrão `http://127.0.0.1:11434`) e `OLLAMA_MODEL` (padrão `qwen3:8b`).
+Opcional, pra fila de envios: `DAILY_SEND_LIMIT` (padrão `10`) limita as candidaturas enviadas por dia.
 
 ### Exemplo de filtro (`POST /scrape`)
 
@@ -424,6 +469,7 @@ JobFinder/
 │   │   │   ├── linkedin.py          # analisador do LinkedIn
 │   │   │   ├── resume.py            # arquivos do currículo + banca
 │   │   │   ├── applications.py      # acompanhamento de candidaturas
+│   │   │   ├── outbox.py            # e-mails de candidatura com aprovação
 │   │   │   └── settings.py          # /settings (status SMTP + scheduler)
 │   │   ├── models/                  # job.py (Job, JobFilter, SavedFilter, enums) + course.py + profile.py
 │   │   ├── scrapers/                # arbeitnow, infojobs, remotive,
@@ -443,6 +489,7 @@ JobFinder/
 │   │       ├── resume_builder.py    # currículo → HTML/PDF/Word + teste de leitura
 │   │       ├── resume_review.py     # banca de sete avaliadores
 │   │       ├── application_service.py # candidaturas, follow-ups, números
+│   │       ├── outbox_service.py    # rascunhos, proteções anti-invenção, envio, limite diário
 │   │       ├── job_details.py       # descrição completa da página da vaga
 │   │       ├── matcher.py           # word-boundary, aliases, accent-insensitive
 │   │       ├── scrape_service.py    # orquestra scrapers
@@ -471,6 +518,7 @@ JobFinder/
 │   │       ├── ResumePage.tsx       # currículo base + lista de bancas
 │   │       ├── ReviewPage.tsx       # uma banca
 │   │       ├── ApplicationsPage.tsx # quadro de candidaturas
+│   │       ├── OutboxPage.tsx       # fila de aprovação e histórico de envios
 │   │       ├── ProfilePage.tsx      # perfil do candidato + importações
 │   │       ├── FiltersPage.tsx      # filtros salvos + ações
 │   │       └── SettingsPage.tsx     # SMTP + scheduler

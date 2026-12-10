@@ -11,6 +11,7 @@ from app.api.courses import router as coursesRouter
 from app.api.filters import router as filtersRouter
 from app.api.jobs import router as jobsRouter
 from app.api.linkedin import router as linkedinRouter
+from app.api.outbox import router as outboxRouter
 from app.api.profile import router as profileRouter
 from app.api.resume import router as resumeRouter
 from app.api.scores import router as scoresRouter
@@ -18,7 +19,7 @@ from app.api.settings import router as settingsRouter
 from app.bootstrap import init
 from app.config import getSettings
 from app.scrapers.base import registry
-from app.services import resume_review, scheduler
+from app.services import outbox_service, resume_review, scheduler
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
 
@@ -29,6 +30,7 @@ init()
 @asynccontextmanager
 async def lifespan(_: FastAPI):  # noqa: ANN201
     resume_review.failInterrupted()
+    outbox_service.releaseInterrupted()
     scheduler.start()
     try:
         yield
@@ -39,7 +41,7 @@ async def lifespan(_: FastAPI):  # noqa: ANN201
 app = FastAPI(
     title="JobFinder API",
     description="Busca de vagas multi-fonte com filtros customizáveis e alertas por e-mail.",
-    version="0.14.0",
+    version="0.15.0",
     lifespan=lifespan,
 )
 
@@ -72,3 +74,4 @@ app.include_router(scoresRouter)
 app.include_router(linkedinRouter)
 app.include_router(resumeRouter)
 app.include_router(applicationsRouter)
+app.include_router(outboxRouter)

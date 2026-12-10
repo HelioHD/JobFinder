@@ -86,6 +86,18 @@ MIGRATIONS: list[str] = [
     );
     CREATE INDEX applicationsUpdated ON applications (updatedAt DESC);
     """,
+    """
+    CREATE TABLE emailDrafts (
+        id TEXT PRIMARY KEY,
+        jobId TEXT,
+        status TEXT NOT NULL,
+        createdAt TEXT NOT NULL,
+        sentAt TEXT,
+        data TEXT NOT NULL
+    );
+    CREATE INDEX emailDraftsJob ON emailDrafts (jobId);
+    CREATE INDEX emailDraftsSent ON emailDrafts (sentAt);
+    """,
 ]
 
 lock = threading.RLock()

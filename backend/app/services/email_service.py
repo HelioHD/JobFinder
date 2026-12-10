@@ -7,6 +7,7 @@ import ssl
 from dataclasses import dataclass
 from datetime import datetime
 from email.message import EmailMessage
+from email.utils import formataddr
 from typing import Optional
 
 from app.config import getSettings
@@ -134,20 +135,49 @@ def renderTestEmail() -> tuple[str, str]:
     return "[JobFinder] E-mail de teste", body
 
 
-def sendSync(to: str, subject: str, htmlBody: str) -> None:
+@dataclass
+class Attachment:
+    fileName: str
+    content: bytes
+    mimeType: str = "application/pdf"
+
+
+def newMessage(to: str, subject: str) -> EmailMessage:
     settings = getSettings()
     if not settings.emailConfigured:
         raise EmailError("Credenciais SMTP não configuradas (GMAIL_USER e GMAIL_APP_PASSWORD).")
     if not to:
         raise EmailError("Destinatário não informado.")
-
     message = EmailMessage()
     message["Subject"] = subject
     message["From"] = settings.gmailUser
     message["To"] = to
+    return message
+
+
+def sendSync(to: str, subject: str, htmlBody: str) -> None:
+    message = newMessage(to, subject)
     message.set_content("Esta mensagem requer um cliente que renderize HTML.")
     message.add_alternative(htmlBody, subtype="html")
+    deliver(message)
 
+
+def sendPlainSync(to: str, subject: str, body: str, attachments: list[Attachment], fromName: str = "", replyTo: str = "") -> None:
+    # Plain text on purpose: an application should read like a person's e-mail, not a newsletter.
+    message = newMessage(to, subject)
+    if fromName:
+        message.replace_header("From", formataddr((fromName, getSettings().gmailUser)))
+    if replyTo and replyTo.lower() != getSettings().gmailUser.lower():
+        message["Reply-To"] = replyTo
+    message.set_content(body)
+    for attachment in attachments:
+        mainType, subType = attachment.mimeType.split("/", 1)
+        message.add_attachment(attachment.content, maintype=mainType, subtype=subType, filename=attachment.fileName)
+    deliver(message)
+
+
+def deliver(message: EmailMessage) -> None:
+    settings = getSettings()
     try:
         with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=30) as server:
             server.starttls(context=ssl.create_default_context())
@@ -164,3 +194,9 @@ def sendSync(to: str, subject: str, htmlBody: str) -> None:
 
 async def sendEmail(to: str, subject: str, htmlBody: str) -> None:
     await asyncio.to_thread(sendSync, to, subject, htmlBody)
+
+
+async def sendPlainEmail(
+    to: str, subject: str, body: str, attachments: list[Attachment], fromName: str = "", replyTo: str = ""
+) -> None:
+    await asyncio.to_thread(sendPlainSync, to, subject, body, attachments, fromName, replyTo)

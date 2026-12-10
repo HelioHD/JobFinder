@@ -22,7 +22,7 @@ Personal job search site that pulls listings from several sources (Vagas.com, In
 - [x] **Stage 12** — LinkedIn profile analyzer (profile vs stored jobs, suggested copy, consistency with the CV)
 - [x] **Stage 13** — Resume panel (seven reviewers per job) + ATS-friendly resume generator (PDF + Word)
 - [x] **Stage 14** — Application tracker
-- [ ] **Stage 15** — Email applications through an approval queue
+- [x] **Stage 15** — Email applications through an approval queue
 - [ ] **Stage 16** — Reliable scraping (health panel, tests, Gupy)
 - [ ] **Stage 17** — UX (daily dashboard, CSV export, daily digest)
 
@@ -199,6 +199,40 @@ withdrew).
   of sent applications that reached interview, test, offer or rejection; shown
   from 5 sent on, since fewer than that means nothing).
 
+## Outbox: email applications with approval (stage 15)
+
+The **Outbox** tab (`/outbox`) holds application e-mails written by the local
+AI. **Nothing is sent until you approve it.**
+
+- **"Prepare application"** on any job card fetches the full description when
+  it is missing, looks for an e-mail address in the posting, and drafts the
+  message: subject, two short paragraphs and your signature. The tab also lists
+  the last 60 days of stored jobs whose posting has an e-mail address.
+- The AI writes only the middle of the message (why this job, and what in your
+  real experience matches it). Greeting, closing and signature come from code
+  and your profile. The draft is in English when the posting is.
+- **Guards against invention**, reusing the stage 13 rules: a sentence naming a
+  technology your CV does not have is cut (and listed, so you can write it
+  yourself if it is true), Portuguese sentences must share most of their words
+  with your CV, numbers you never wrote become `[PREENCHER]`, and so does a
+  duration ("3+ years") unless your CV has that number with that unit. Any
+  `[PREENCHER]` left blocks sending.
+- If the posting asks for a specific subject (`assunto: "..."`), it is used.
+- **Attachment:** the resume rewritten by a panel for this job (stage 13) when
+  there is one, otherwise the PDF you imported, otherwise the resume built from
+  the profile; "View PDF" opens exactly what will be attached.
+- **Approve and send** goes through Gmail SMTP (the account in `.env`), as plain
+  text, with your name as sender and `Reply-To` set to the e-mail in your
+  profile when it differs. Gmail keeps a copy in Sent.
+- After sending, the job moves to **Applied** on the board with the recipient
+  as contact and the resume linked. Jobs applied through a site (LinkedIn,
+  Gupy, InfoJobs) use **Copy text** + **"Applied on the site"**; nothing there is
+  automated, since that risks the account.
+- **Safety:** a daily limit (`DAILY_SEND_LIMIT`, default 10); a job can only be
+  applied to once; a send claims the draft inside a transaction, so a double
+  click cannot send twice; a send interrupted by a restart comes back as a
+  draft with a warning to check Gmail's Sent folder first.
+
 ## Look and feel
 
 The UI follows the **Delfino UI** base shared by the author's projects:
@@ -359,6 +393,15 @@ API at `http://127.0.0.1:8765` (docs at `/docs`). App at `http://localhost:5173`
 | POST | `/applications` | Track a job (`{jobId, status}`) or a manual entry (`{jobTitle, company, url}`); returns the existing one for a tracked job |
 | PATCH | `/applications/{id}` | Change status (with note), next step, contact, notes, linked resume |
 | DELETE | `/applications/{id}` | Stop tracking |
+| GET  | `/outbox/status` | Sender, sent today vs daily limit, drafts waiting |
+| GET  | `/outbox/drafts` | Drafts waiting and the send history |
+| GET  | `/outbox/jobs-with-email` | Stored jobs (last 60 days) with an e-mail in the posting |
+| POST | `/outbox/drafts` | Draft an application for `{jobId}` (returns the open draft if there is one) |
+| PATCH | `/outbox/drafts/{id}` | Edit recipient, subject, body or attachment |
+| GET  | `/outbox/drafts/{id}/attachment` | The PDF that will be attached |
+| POST | `/outbox/drafts/{id}/send` | Approve and send; moves the job to Applied |
+| POST | `/outbox/drafts/{id}/applied-elsewhere` | Mark as applied through the job site |
+| DELETE | `/outbox/drafts/{id}` | Discard a draft that was not sent |
 
 ## Email setup (Gmail SMTP)
 
@@ -373,6 +416,7 @@ API at `http://127.0.0.1:8765` (docs at `/docs`). App at `http://localhost:5173`
 4. Restart the backend and test it under **Settings → Send test email**.
 
 Optional, for the local AI: `OLLAMA_URL` (default `http://127.0.0.1:11434`) and `OLLAMA_MODEL` (default `qwen3:8b`).
+Optional, for the outbox: `DAILY_SEND_LIMIT` (default `10`) caps applications sent per day.
 
 ### Filter example (`POST /scrape`)
 
@@ -422,6 +466,7 @@ JobFinder/
 │   │   │   ├── linkedin.py          # LinkedIn analyzer
 │   │   │   ├── resume.py            # resume files + seven-reviewer panel
 │   │   │   ├── applications.py      # application tracker
+│   │   │   ├── outbox.py            # application e-mails with approval
 │   │   │   └── settings.py          # /settings (SMTP + scheduler status)
 │   │   ├── models/                  # job.py (Job, JobFilter, SavedFilter, enums) + course.py + profile.py
 │   │   ├── scrapers/                # arbeitnow, infojobs, remotive,
@@ -441,6 +486,7 @@ JobFinder/
 │   │       ├── resume_builder.py    # resume → HTML/PDF/Word + read-back check
 │   │       ├── resume_review.py     # seven-reviewer panel
 │   │       ├── application_service.py # tracker, follow-ups, stats
+│   │       ├── outbox_service.py    # drafts, anti-invention guards, sending, daily limit
 │   │       ├── job_details.py       # full description from the job page
 │   │       ├── matcher.py           # word boundaries, aliases, accent-insensitive
 │   │       ├── scrape_service.py    # orchestrates scrapers
@@ -469,6 +515,7 @@ JobFinder/
 │   │       ├── ResumePage.tsx       # base resume + panel list
 │   │       ├── ReviewPage.tsx       # one panel run
 │   │       ├── ApplicationsPage.tsx # application board
+│   │       ├── OutboxPage.tsx       # approval queue and send history
 │   │       ├── ProfilePage.tsx      # candidate profile + imports
 │   │       ├── FiltersPage.tsx      # saved filters + actions
 │   │       └── SettingsPage.tsx     # SMTP + scheduler

@@ -27,6 +27,7 @@ import type {
   ReviewSummary,
 } from './resumeTypes'
 import type { RankedJob, RankedJobsResponse, ScoringStatus } from './scoreTypes'
+import type { DraftUpdate, EmailDraft, JobWithEmail, OutboxStatus } from './outboxTypes'
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api'
 
@@ -209,4 +210,19 @@ export const applicationApi = {
   update: (id: string, change: ApplicationUpdate) =>
     request<Application>(`/applications/${id}`, { method: 'PATCH', body: JSON.stringify(change) }),
   remove: (id: string) => request<{ deleted: string }>(`/applications/${id}`, { method: 'DELETE' }),
+}
+
+export const outboxApi = {
+  status: () => request<OutboxStatus>('/outbox/status'),
+  drafts: () => request<EmailDraft[]>('/outbox/drafts'),
+  jobsWithEmail: () => request<JobWithEmail[]>('/outbox/jobs-with-email'),
+  prepare: (jobId: string) =>
+    request<EmailDraft>('/outbox/drafts', { method: 'POST', body: JSON.stringify({ jobId }) }),
+  update: (id: string, change: DraftUpdate) =>
+    request<EmailDraft>(`/outbox/drafts/${id}`, { method: 'PATCH', body: JSON.stringify(change) }),
+  send: (id: string) => request<EmailDraft>(`/outbox/drafts/${id}/send`, { method: 'POST' }),
+  appliedElsewhere: (id: string) =>
+    request<EmailDraft>(`/outbox/drafts/${id}/applied-elsewhere`, { method: 'POST' }),
+  discard: (id: string) => request<{ deleted: string }>(`/outbox/drafts/${id}`, { method: 'DELETE' }),
+  attachmentUrl: (id: string) => `${BASE_URL}/outbox/drafts/${id}/attachment`,
 }

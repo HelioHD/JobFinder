@@ -11,6 +11,7 @@ import { ResumePage } from './pages/ResumePage'
 import { ReviewPage } from './pages/ReviewPage'
 import { MatchesPage } from './pages/MatchesPage'
 import { ApplicationsPage } from './pages/ApplicationsPage'
+import { OutboxPage } from './pages/OutboxPage'
 import { ApplicationsProvider } from './state/ApplicationsContext'
 
 function App() {
@@ -21,6 +22,7 @@ function App() {
           <Route path="/" element={<SearchPage />} />
           <Route path="/matches" element={<MatchesPage />} />
           <Route path="/applications" element={<ApplicationsPage />} />
+          <Route path="/outbox" element={<OutboxPage />} />
           <Route path="/jobs" element={<JobsPage />} />
           <Route path="/saved" element={<FiltersPage />} />
           <Route path="/profile" element={<ProfilePage />} />

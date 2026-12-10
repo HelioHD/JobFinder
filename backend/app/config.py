@@ -15,6 +15,7 @@ class Settings:
         self.gmailUser: str = os.getenv("GMAIL_USER", "").strip()
         self.gmailAppPassword: str = os.getenv("GMAIL_APP_PASSWORD", "").strip()
         self.defaultRecipient: str = os.getenv("DEFAULT_RECIPIENT", "").strip()
+        self.dailySendLimit: int = int(os.getenv("DAILY_SEND_LIMIT", "10") or 10)
 
         rawOrigins = os.getenv("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173")
         self.corsOrigins: list[str] = [origin.strip() for origin in rawOrigins.split(",") if origin.strip()]

@@ -45,7 +45,7 @@ export function LearnFinderPage() {
   return (
     <div className="space-y-6">
       <header>
-        <p className="font-mono text-xs uppercase tracking-[0.12em] text-accent">09 · Formação</p>
+        <p className="font-mono text-xs uppercase tracking-[0.12em] text-accent">10 · Formação</p>
         <h1 className="mt-2 text-[30px] font-semibold leading-tight tracking-[-0.03em] text-ink">LearnFinder</h1>
         <p className="mt-1 text-sm text-ink-soft">
           Ache certificações, cursos, pós-graduação e faculdade por tema, tipo e preço.
