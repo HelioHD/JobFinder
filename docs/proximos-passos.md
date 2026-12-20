@@ -66,4 +66,3 @@ O roadmap 9–17 fechou. Ideias soltas, sem ordem, pra decidir pelo uso:
   currículo e as frases são cortadas. Leia sempre antes de aprovar.
 - A banca que estiver rodando quando o servidor reinicia fica marcada como "falhou"; é só chamar de novo.
 - O Vite do `start.bat` às vezes não percebe mudança de arquivo; se a tela parecer velha, reinicie.
-- Os branches `feature/stage-*` locais (inclusive `feature/stage-15-outbox`) já estão em `main` e podem ser apagados.
