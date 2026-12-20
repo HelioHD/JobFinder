@@ -15,9 +15,9 @@ O que cada etapa faz em detalhe está nos READMEs (`README.md` / `README-pt-BR.m
 | 13 | Aba "Currículo": PDF + Word no formato ATS, teste de leitura, banca de 7 avaliadores por vaga | `679a49f` |
 | 14 | Aba "Candidaturas": quadro, Salvar/Candidatei em todo card, follow-up depois de 7 dias | `2ca86a4` |
 | 15 | Aba "Envios": IA escreve o e-mail de candidatura, fila de aprovação, envio pelo Gmail com currículo anexo, limite diário | `04f0935` |
-| 16 | Aba "Saúde das fontes", testes dos scrapers com página salva (+ `--live`), Gupy, Trampos consertado (API), descrição do Indeed | branch `feature/stage-16-scraping` |
+| 16 | Aba "Saúde das fontes", testes dos scrapers com página salva (+ `--live`), Gupy, Trampos consertado (API), descrição do Indeed | `19677f0` |
 
-Tudo em `main` e no GitHub (push em 09/12/2026).
+Tudo em `main` e no GitHub (push em 20/12/2026).
 
 ## Falta você fazer (antes de tudo)
 
