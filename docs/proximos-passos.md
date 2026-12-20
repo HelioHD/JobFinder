@@ -1,6 +1,6 @@
 # JobFinder: o que já fizemos e o que falta
 
-Atualizado em 20/12/2026 (etapa 17). Documento interno de planejamento (só pt-BR).
+Atualizado em 20/12/2026. Roadmap 9–17 concluído; projeto fechado (uso real daqui pra frente). Documento interno de planejamento (só pt-BR).
 O que cada etapa faz em detalhe está nos READMEs (`README.md` / `README-pt-BR.md`).
 
 ## Feito
@@ -16,7 +16,7 @@ O que cada etapa faz em detalhe está nos READMEs (`README.md` / `README-pt-BR.m
 | 14 | Aba "Candidaturas": quadro, Salvar/Candidatei em todo card, follow-up depois de 7 dias | `2ca86a4` |
 | 15 | Aba "Envios": IA escreve o e-mail de candidatura, fila de aprovação, envio pelo Gmail com currículo anexo, limite diário | `04f0935` |
 | 16 | Aba "Saúde das fontes", testes dos scrapers com página salva (+ `--live`), Gupy, Trampos consertado (API), descrição do Indeed | `19677f0` |
-| 17 | Painel "Hoje" como tela inicial, exportação CSV (vagas e candidaturas), resumo diário por e-mail | branch `feature/stage-17-ux` |
+| 17 | Painel "Hoje" como tela inicial, exportação CSV (vagas e candidaturas), resumo diário por e-mail | `05b4b51` |
 
 Tudo em `main` e no GitHub (push em 20/12/2026).
 
