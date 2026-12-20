@@ -7,6 +7,7 @@ import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Input'
 import { Field } from '../components/ui/Field'
 import { Badge } from '../components/ui/Badge'
+import { DigestSettingsCard } from '../components/DigestSettingsCard'
 
 type Toast = { kind: 'ok' | 'err'; msg: string }
 
@@ -61,7 +62,7 @@ export function SettingsPage() {
           <p className="font-mono text-xs uppercase tracking-[0.12em] text-accent">12 · Sistema</p>
           <h1 className="mt-2 text-[30px] font-semibold leading-tight tracking-[-0.03em] text-ink">Configurações</h1>
           <p className="mt-1 text-sm text-ink-soft">
-            Status do servidor SMTP e do scheduler de alertas.
+            Gmail, resumo diário e o agendamento dos alertas.
           </p>
         </div>
         <Button
@@ -179,6 +180,8 @@ export function SettingsPage() {
           )}
         </CardBody>
       </Card>
+
+      <DigestSettingsCard emailConfigured={Boolean(status?.email.configured)} onChanged={refresh} />
 
       {/* Scheduler */}
       <Card>

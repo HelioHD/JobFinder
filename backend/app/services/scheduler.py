@@ -6,8 +6,9 @@ from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.cron import CronTrigger
 
 from app.models.job import AlertFrequency
-from app.services import storage
+from app.services import settings_store, storage
 from app.services.alert_service import runSavedFilter
+from app.services.digest_service import runDigest
 
 logger = logging.getLogger("jobfinder.scheduler")
 
@@ -36,6 +37,14 @@ async def runScheduledFilter(filterId: str) -> None:
         logger.exception("filter %s failed", filterId)
 
 
+async def runScheduledDigest() -> None:
+    try:
+        result = await runDigest()
+        logger.info("digest: %s", result.message)
+    except Exception:  # noqa: BLE001
+        logger.exception("digest failed")
+
+
 def start() -> None:
     if not scheduler.running:
         scheduler.start()
@@ -61,7 +70,18 @@ def reloadJobs() -> None:
             misfire_grace_time=3600,
             coalesce=True,
         )
-    logger.info("scheduled %d active filters", len(active))
+    digest = settings_store.loadDigest()
+    if digest.enabled:
+        scheduler.add_job(
+            runScheduledDigest,
+            trigger=CronTrigger(hour=digest.hour, minute=0),
+            id="digest",
+            name="resumo diário",
+            replace_existing=True,
+            misfire_grace_time=3600,
+            coalesce=True,
+        )
+    logger.info("scheduled %d active filters, digest %s", len(active), "on" if digest.enabled else "off")
 
 
 def listScheduled() -> list[dict]:

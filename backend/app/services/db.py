@@ -110,6 +110,12 @@ MIGRATIONS: list[str] = [
     );
     CREATE INDEX sourceRunsRecent ON sourceRuns (source, startedAt DESC);
     """,
+    """
+    CREATE TABLE appSettings (
+        key TEXT PRIMARY KEY,
+        data TEXT NOT NULL
+    );
+    """,
 ]
 
 lock = threading.RLock()

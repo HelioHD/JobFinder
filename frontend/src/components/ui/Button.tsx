@@ -29,6 +29,29 @@ const sizeClasses: Record<Size, string> = {
   lg: 'h-12 px-6 text-base',
 }
 
+const baseClasses = 'inline-flex items-center justify-center gap-2 rounded-full font-medium transition-[transform,background-color,color] hover:-translate-y-px disabled:hover:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-bg'
+
+export function DownloadLink({
+  href,
+  variant = 'secondary',
+  size = 'md',
+  icon,
+  children,
+}: {
+  href: string
+  variant?: Variant
+  size?: Size
+  icon?: ReactNode
+  children: ReactNode
+}) {
+  return (
+    <a href={href} download className={cn(baseClasses, variantClasses[variant], sizeClasses[size])}>
+      {icon}
+      {children}
+    </a>
+  )
+}
+
 export function Button({
   variant = 'primary',
   size = 'md',
@@ -45,8 +68,7 @@ export function Button({
       {...rest}
       disabled={disabled || loading}
       className={cn(
-        'inline-flex items-center justify-center gap-2 rounded-full font-medium transition-[transform,background-color,color] hover:-translate-y-px disabled:hover:translate-y-0',
-        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-bg',
+        baseClasses,
         'disabled:cursor-not-allowed',
         variantClasses[variant],
         sizeClasses[size],

@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
-import { AlertCircle } from 'lucide-react'
-import { api, ApiError } from '../api/client'
+import { AlertCircle, Download } from 'lucide-react'
+import { api, ApiError, exportUrls } from '../api/client'
 import type { Job } from '../api/types'
 import { JobList } from '../components/JobList'
-import { Button } from '../components/ui/Button'
+import { Button, DownloadLink } from '../components/ui/Button'
 
 const PAGE_SIZE = 20
 
@@ -48,6 +48,9 @@ export function JobsPage() {
             Tudo que já foi salvo nas buscas anteriores. {total > 0 && <span>Total: {total}</span>}
           </p>
         </div>
+        <DownloadLink href={exportUrls.jobs(0)} size="sm" icon={<Download className="h-4 w-4" />}>
+          Exportar CSV
+        </DownloadLink>
       </header>
 
       {error && (

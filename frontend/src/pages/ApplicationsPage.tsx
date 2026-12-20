@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { AlertTriangle, CalendarClock, ExternalLink, FileText, Plus, Trash2 } from 'lucide-react'
-import { ApiError, applicationApi } from '../api/client'
+import { AlertTriangle, CalendarClock, Download, ExternalLink, FileText, Plus, Trash2 } from 'lucide-react'
+import { ApiError, applicationApi, exportUrls } from '../api/client'
 import type { Application, ApplicationStats, ApplicationStatus } from '../api/applicationTypes'
 import { CLOSED_STATUSES, STATUS_LABELS } from '../api/applicationTypes'
-import { Button } from '../components/ui/Button'
+import { Button, DownloadLink } from '../components/ui/Button'
 import { Card, CardBody } from '../components/ui/Card'
 import { Field } from '../components/ui/Field'
 import { Input } from '../components/ui/Input'
@@ -348,9 +348,14 @@ export function ApplicationsPage() {
             uma semana sem resposta ou quando chegar a data do próximo passo.
           </p>
         </div>
-        <Button onClick={() => setAdding(true)} leftIcon={<Plus size={16} />}>
-          Adicionar
-        </Button>
+        <div className="flex items-center gap-2">
+          <DownloadLink href={exportUrls.applications()} icon={<Download size={16} />}>
+            Exportar CSV
+          </DownloadLink>
+          <Button onClick={() => setAdding(true)} leftIcon={<Plus size={16} />}>
+            Adicionar
+          </Button>
+        </div>
       </header>
 
       {stats && (

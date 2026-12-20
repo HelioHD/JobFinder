@@ -29,6 +29,7 @@ import type {
 } from './resumeTypes'
 import type { RankedJob, RankedJobsResponse, ScoringStatus } from './scoreTypes'
 import type { DraftUpdate, EmailDraft, JobWithEmail, OutboxStatus } from './outboxTypes'
+import type { DigestRunResult, DigestSettings, DigestSettingsUpdate, TodayDashboard } from './dashboardTypes'
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api'
 
@@ -232,4 +233,20 @@ export const outboxApi = {
     request<EmailDraft>(`/outbox/drafts/${id}/applied-elsewhere`, { method: 'POST' }),
   discard: (id: string) => request<{ deleted: string }>(`/outbox/drafts/${id}`, { method: 'DELETE' }),
   attachmentUrl: (id: string) => `${BASE_URL}/outbox/drafts/${id}/attachment`,
+}
+
+export const dashboardApi = {
+  today: (windowHours = 24) => request<TodayDashboard>(`/dashboard/today?windowHours=${windowHours}`),
+  digest: () => request<DigestSettings>('/dashboard/digest'),
+  updateDigest: (change: DigestSettingsUpdate) =>
+    request<DigestSettings>('/dashboard/digest', {
+      method: 'PUT',
+      body: JSON.stringify(change),
+    }),
+  sendDigestNow: () => request<DigestRunResult>('/dashboard/digest/send-now', { method: 'POST' }),
+}
+
+export const exportUrls = {
+  jobs: (maxAgeDays = 30) => `${BASE_URL}/export/jobs.csv?maxAgeDays=${maxAgeDays}`,
+  applications: () => `${BASE_URL}/export/applications.csv`,
 }

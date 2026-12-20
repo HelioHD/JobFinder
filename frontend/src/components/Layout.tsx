@@ -1,10 +1,11 @@
 import { useState, type ReactNode } from 'react'
 import { NavLink } from 'react-router-dom'
-import { Search, Briefcase, Bookmark, Settings, GraduationCap, UserRound, Moon, Sun, Sparkles, ScanSearch, FileText, ClipboardList, Send, Activity } from 'lucide-react'
+import { Search, Briefcase, Bookmark, Settings, GraduationCap, UserRound, Moon, Sun, Sparkles, ScanSearch, FileText, ClipboardList, Send, Activity, LayoutDashboard } from 'lucide-react'
 import { cn } from '../lib/cn'
 
 const NAV = [
-  { to: '/', label: 'Buscar', icon: Search, end: true },
+  { to: '/', label: 'Hoje', icon: LayoutDashboard, end: true },
+  { to: '/search', label: 'Buscar', icon: Search, end: false },
   { to: '/matches', label: 'Para você', icon: Sparkles, end: false },
   { to: '/applications', label: 'Candidaturas', icon: ClipboardList, end: false },
   { to: '/outbox', label: 'Envios', icon: Send, end: false },
@@ -44,7 +45,7 @@ export function Layout({ children }: { children: ReactNode }) {
             JobFinder<span className="text-accent">_</span>
           </p>
           <p className="mt-2 font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted">
-            v0.15 · 9 fontes
+            v0.17 · 9 fontes
           </p>
         </div>
 

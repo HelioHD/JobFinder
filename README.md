@@ -4,7 +4,7 @@
 
 Personal job search site that pulls listings from several sources (Vagas.com, Gupy, InfoJobs, Indeed Brasil, Trampos.co, public LinkedIn, We Work Remotely, Remotive, Arbeitnow) with fully customizable filters (job type, on-site / remote Brazil / remote worldwide, keywords, salary, seniority, **specific neighborhood/region**...) and emails the chosen listings.
 
-> **Current status**: stages 1–16 done. **10 registered sources** (9 active + Google Jobs off), a source health panel and scraper tests, saved filters, automatic email alerts (Gmail SMTP), SQLite database, cross-source deduplication, a candidate profile imported from LinkedIn or a PDF CV, jobs ranked against that profile by a local AI, a LinkedIn profile analyzer, and an ATS-friendly resume generator (PDF + Word) with a seven-reviewer panel per job, and an application tracker.
+> **Current status**: stages 1–17 done (roadmap complete). A "Today" dashboard with a daily e-mail digest and CSV export. **10 registered sources** (9 active + Google Jobs off), a source health panel and scraper tests, saved filters, automatic email alerts (Gmail SMTP), SQLite database, cross-source deduplication, a candidate profile imported from LinkedIn or a PDF CV, jobs ranked against that profile by a local AI, a LinkedIn profile analyzer, and an ATS-friendly resume generator (PDF + Word) with a seven-reviewer panel per job, and an application tracker.
 
 ## Roadmap
 
@@ -24,7 +24,7 @@ Personal job search site that pulls listings from several sources (Vagas.com, Gu
 - [x] **Stage 14** — Application tracker
 - [x] **Stage 15** — Email applications through an approval queue
 - [x] **Stage 16** — Reliable scraping: health panel, saved-page tests, Gupy, Indeed descriptions
-- [ ] **Stage 17** — UX (daily dashboard, CSV export, daily digest)
+- [x] **Stage 17** — UX: "Today" dashboard, CSV export, daily e-mail digest
 
 ## Database and deduplication (stage 9)
 
@@ -261,6 +261,27 @@ stops returning jobs. Stage 16 makes that visible right away.
   with the login screen, so it tries up to 3 times in the same session. It takes
   5 to 15 seconds per job and only runs when a job is about to be assessed.
 
+## Daily dashboard, CSV and e-mail digest (stage 17)
+
+- **Today** is now the home screen (`/`); live search moved to `/search`. The
+  dashboard brings together:
+  - **New jobs** (first seen in the last 24 h, 3 or 7 days), ordered by your
+    profile score, leaving out jobs already on the board.
+  - **Needs action:** overdue follow-ups, next steps in the coming 3 days,
+    e-mails waiting for approval, jobs saved 3+ days ago without applying, and
+    sources with problems.
+  - **Still to set up:** resume, preferences, a saved search with alerts, Gmail,
+    the daily digest, and searches older than 3 days. Each item disappears once done.
+- **Export CSV** on "Stored jobs" and "Applications". The file uses `;` and a
+  BOM, which is what Excel in Portuguese opens straight into columns. Cells
+  starting with `=`, `+`, `-` or `@` get a leading `'` so the spreadsheet does
+  not run them as formulas (CSV injection).
+- **Daily digest** (Settings → Daily digest): the same dashboard by e-mail at the
+  chosen hour (Brasília time). It can first run a search with the roles, region
+  and work mode from your preferences (jobs from the last 7 days). With no new
+  job and no pending action, that day's e-mail is skipped. "Send now" always
+  sends. Settings live in the `appSettings` table.
+
 ## Look and feel
 
 The UI follows the **Delfino UI** base shared by the author's projects:
@@ -383,6 +404,11 @@ API at `http://127.0.0.1:8765` (docs at `/docs`). App at `http://localhost:5173`
 | GET  | `/sources` | Available job sources (scrapers) |
 | GET  | `/sources/health` | Health of each source: status, last success, error, averages |
 | POST | `/sources/{source}/check` | Runs one source now with a test term |
+| GET  | `/dashboard/today?windowHours=` | Today dashboard: new jobs, actions, setup steps |
+| GET/PUT | `/dashboard/digest` | Daily digest settings |
+| POST | `/dashboard/digest/send-now` | Sends the digest now |
+| GET  | `/export/jobs.csv?maxAgeDays=` | Jobs as CSV (0 = all) |
+| GET  | `/export/applications.csv` | Applications as CSV |
 | POST | `/scrape` | Live scrape with a `JobFilter`, then persist |
 | POST | `/jobs/search` | Apply a filter to stored jobs only |
 | GET  | `/jobs?limit=&offset=` | List stored jobs |
@@ -498,6 +524,8 @@ JobFinder/
 │   │   │   ├── resume.py            # resume files + seven-reviewer panel
 │   │   │   ├── applications.py      # application tracker
 │   │   │   ├── outbox.py            # application e-mails with approval
+│   │   │   ├── dashboard.py         # today dashboard + daily digest
+│   │   │   ├── exports.py           # jobs and applications CSV
 │   │   │   └── settings.py          # /settings (SMTP + scheduler status)
 │   │   ├── models/                  # job.py (Job, JobFilter, SavedFilter, enums) + course.py + profile.py
 │   │   ├── scrapers/                # arbeitnow, infojobs, remotive,
@@ -522,6 +550,10 @@ JobFinder/
 │   │       ├── matcher.py           # word boundaries, aliases, accent-insensitive
 │   │       ├── scrape_service.py    # orchestrates scrapers
 │   │       ├── source_health.py     # records every run per source + timeout + panel
+│   │       ├── dashboard_service.py # builds the today dashboard
+│   │       ├── digest_service.py    # daily e-mail digest
+│   │       ├── export_service.py    # CSV for Excel in Portuguese
+│   │       ├── settings_store.py    # app settings (appSettings)
 │   │       ├── email_service.py     # Gmail SMTP + HTML templates
 │   │       ├── alert_service.py     # scrape + dedup + email
 │   │       └── scheduler.py         # async APScheduler
@@ -541,6 +573,7 @@ JobFinder/
 │   │   │   ├── JobCard.tsx + JobList.tsx
 │   │   │   └── Layout.tsx
 │   │   └── pages/
+│   │       ├── TodayPage.tsx        # today dashboard (home)
 │   │       ├── SearchPage.tsx       # live search + save as alert
 │   │       ├── JobsPage.tsx         # stored jobs
 │   │       ├── MatchesPage.tsx      # jobs ranked for you

@@ -234,7 +234,7 @@ export function MatchesPage() {
           <CardBody>
             <p className="text-sm text-ink">
               Nenhuma vaga nesse período. Faça uma busca nova em{' '}
-              <Link to="/" className="text-accent underline-offset-2 hover:underline">
+              <Link to="/search" className="text-accent underline-offset-2 hover:underline">
                 Buscar
               </Link>{' '}
               ou aumente o período.

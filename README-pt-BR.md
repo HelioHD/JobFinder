@@ -4,7 +4,7 @@
 
 Site pessoal pra buscar vagas em várias fontes (Vagas.com, Gupy, InfoJobs, Indeed Brasil, Trampos.co, LinkedIn público, We Work Remotely, Remotive, Arbeitnow) com filtros totalmente personalizáveis (tipo de vaga, presencial / remoto BR / remoto mundo, palavras-chave, salário, senioridade, **bairro/região específica**...) e envio das vagas escolhidas por e-mail.
 
-> **Status atual**: Etapas 1–16 concluídas. **10 fontes registradas** (9 ativas + Google Jobs desligado), painel de saúde das fontes e testes dos scrapers, filtros salvos, alertas automáticos por e-mail (Gmail SMTP), banco SQLite, deduplicação entre fontes, perfil do candidato importado do LinkedIn ou de um currículo em PDF, vagas ranqueadas contra esse perfil por IA local, analisador do perfil do LinkedIn e gerador de currículo no formato que os filtros de RH leem (PDF + Word), com banca de sete avaliadores por vaga, e acompanhamento de candidaturas.
+> **Status atual**: Etapas 1–17 concluídas (roadmap fechado). Painel "Hoje" com resumo diário por e-mail e exportação CSV. **10 fontes registradas** (9 ativas + Google Jobs desligado), painel de saúde das fontes e testes dos scrapers, filtros salvos, alertas automáticos por e-mail (Gmail SMTP), banco SQLite, deduplicação entre fontes, perfil do candidato importado do LinkedIn ou de um currículo em PDF, vagas ranqueadas contra esse perfil por IA local, analisador do perfil do LinkedIn e gerador de currículo no formato que os filtros de RH leem (PDF + Word), com banca de sete avaliadores por vaga, e acompanhamento de candidaturas.
 
 ## Roadmap por etapas
 
@@ -24,7 +24,7 @@ Site pessoal pra buscar vagas em várias fontes (Vagas.com, Gupy, InfoJobs, Inde
 - [x] **Etapa 14** — Tracker de candidaturas
 - [x] **Etapa 15** — Envio por e-mail com fila de aprovação
 - [x] **Etapa 16** — Scraping confiável: painel de saúde, testes com página salva, Gupy, descrição do Indeed
-- [ ] **Etapa 17** — UX (dashboard do dia, CSV, resumo diário)
+- [x] **Etapa 17** — UX: painel "Hoje", exportação CSV, resumo diário por e-mail
 
 ## Banco de dados e deduplicação (etapa 9)
 
@@ -264,6 +264,27 @@ trazer vaga. A etapa 16 serve pra perceber isso logo.
   com a tela de login, por isso são até 3 tentativas na mesma sessão. Leva de 5
   a 15 segundos por vaga e só roda quando a vaga vai ser avaliada.
 
+## Painel do dia, CSV e resumo por e-mail (etapa 17)
+
+- **Hoje** virou a tela inicial (`/`); a busca ao vivo foi pra `/search`. O
+  painel junta três coisas:
+  - **Vagas novas** (primeira vez que apareceram nas últimas 24 h, 3 ou 7 dias),
+    ordenadas pela nota do seu perfil, sem as que já estão no quadro.
+  - **Pede ação:** follow-up vencido, próximo passo nos próximos 3 dias,
+    e-mails esperando aprovação, vagas salvas há 3+ dias sem candidatura e fontes
+    com problema.
+  - **Falta configurar:** currículo, preferências, busca com alerta, Gmail,
+    resumo diário e busca parada há mais de 3 dias. Cada item some quando é feito.
+- **Exportar CSV** em "Vagas coletadas" e "Candidaturas". O arquivo usa `;` e BOM,
+  que é o que o Excel em português abre direto em colunas. Célula que começa com
+  `=`, `+`, `-` ou `@` ganha um `'` na frente, pra planilha não executar como
+  fórmula (CSV injection).
+- **Resumo diário** (Configurações → Resumo diário): o mesmo painel no e-mail, no
+  horário escolhido (horário de Brasília). Pode rodar antes uma busca com os
+  cargos, região e modalidade das suas preferências (vagas dos últimos 7 dias). Se
+  não tiver vaga nova nem ação, o e-mail do dia não sai. "Enviar agora" manda
+  sempre. As configurações ficam na tabela `appSettings`.
+
 ## Visual
 
 A interface segue a base **Delfino UI**, comum aos projetos do autor:
@@ -386,6 +407,11 @@ API em `http://127.0.0.1:8765` (docs em `/docs`). App em `http://localhost:5173`
 | GET  | `/sources` | Lista das fontes (scrapers) disponíveis |
 | GET  | `/sources/health` | Saúde de cada fonte: status, último sucesso, erro, médias |
 | POST | `/sources/{fonte}/check` | Roda uma fonte agora com um termo de teste |
+| GET  | `/dashboard/today?windowHours=` | Painel do dia: vagas novas, ações, o que falta configurar |
+| GET/PUT | `/dashboard/digest` | Configuração do resumo diário |
+| POST | `/dashboard/digest/send-now` | Manda o resumo agora |
+| GET  | `/export/jobs.csv?maxAgeDays=` | Vagas em CSV (0 = todas) |
+| GET  | `/export/applications.csv` | Candidaturas em CSV |
 | POST | `/scrape` | Faz scraping ao vivo com um `JobFilter` e persiste |
 | POST | `/jobs/search` | Aplica filtro só sobre vagas já armazenadas |
 | GET  | `/jobs?limit=&offset=` | Lista vagas persistidas |
@@ -501,6 +527,8 @@ JobFinder/
 │   │   │   ├── resume.py            # arquivos do currículo + banca
 │   │   │   ├── applications.py      # acompanhamento de candidaturas
 │   │   │   ├── outbox.py            # e-mails de candidatura com aprovação
+│   │   │   ├── dashboard.py         # painel do dia + resumo diário
+│   │   │   ├── exports.py           # CSV de vagas e candidaturas
 │   │   │   └── settings.py          # /settings (status SMTP + scheduler)
 │   │   ├── models/                  # job.py (Job, JobFilter, SavedFilter, enums) + course.py + profile.py
 │   │   ├── scrapers/                # arbeitnow, infojobs, remotive,
@@ -525,6 +553,10 @@ JobFinder/
 │   │       ├── matcher.py           # word-boundary, aliases, accent-insensitive
 │   │       ├── scrape_service.py    # orquestra scrapers
 │   │       ├── source_health.py     # registra cada busca por fonte + timeout + painel
+│   │       ├── dashboard_service.py # monta o painel do dia
+│   │       ├── digest_service.py    # resumo diário por e-mail
+│   │       ├── export_service.py    # CSV pro Excel em português
+│   │       ├── settings_store.py    # configurações do app (appSettings)
 │   │       ├── email_service.py     # SMTP Gmail + templates HTML
 │   │       ├── alert_service.py     # combina scrape + dedup + e-mail
 │   │       └── scheduler.py         # APScheduler async
@@ -544,6 +576,7 @@ JobFinder/
 │   │   │   ├── JobCard.tsx + JobList.tsx
 │   │   │   └── Layout.tsx
 │   │   └── pages/
+│   │       ├── TodayPage.tsx        # painel do dia (tela inicial)
 │   │       ├── SearchPage.tsx       # busca ao vivo + salvar como alerta
 │   │       ├── JobsPage.tsx         # vagas persistidas
 │   │       ├── MatchesPage.tsx      # vagas ranqueadas pra você

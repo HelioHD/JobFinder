@@ -1,6 +1,7 @@
 import { Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import { SearchPage } from './pages/SearchPage'
+import { TodayPage } from './pages/TodayPage'
 import { JobsPage } from './pages/JobsPage'
 import { FiltersPage } from './pages/FiltersPage'
 import { SettingsPage } from './pages/SettingsPage'
@@ -20,7 +21,8 @@ function App() {
     <ApplicationsProvider>
       <Layout>
         <Routes>
-          <Route path="/" element={<SearchPage />} />
+          <Route path="/" element={<TodayPage />} />
+          <Route path="/search" element={<SearchPage />} />
           <Route path="/matches" element={<MatchesPage />} />
           <Route path="/applications" element={<ApplicationsPage />} />
           <Route path="/outbox" element={<OutboxPage />} />
