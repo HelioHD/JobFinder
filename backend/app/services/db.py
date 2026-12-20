@@ -98,6 +98,18 @@ MIGRATIONS: list[str] = [
     CREATE INDEX emailDraftsJob ON emailDrafts (jobId);
     CREATE INDEX emailDraftsSent ON emailDrafts (sentAt);
     """,
+    """
+    CREATE TABLE sourceRuns (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        source TEXT NOT NULL,
+        startedAt TEXT NOT NULL,
+        durationMs INTEGER NOT NULL,
+        ok INTEGER NOT NULL,
+        jobCount INTEGER NOT NULL,
+        error TEXT
+    );
+    CREATE INDEX sourceRunsRecent ON sourceRuns (source, startedAt DESC);
+    """,
 ]
 
 lock = threading.RLock()

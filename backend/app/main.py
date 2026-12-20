@@ -41,7 +41,7 @@ async def lifespan(_: FastAPI):  # noqa: ANN201
 app = FastAPI(
     title="JobFinder API",
     description="Busca de vagas multi-fonte com filtros customizáveis e alertas por e-mail.",
-    version="0.15.0",
+    version="0.16.0",
     lifespan=lifespan,
 )
 

@@ -12,6 +12,7 @@ import { ReviewPage } from './pages/ReviewPage'
 import { MatchesPage } from './pages/MatchesPage'
 import { ApplicationsPage } from './pages/ApplicationsPage'
 import { OutboxPage } from './pages/OutboxPage'
+import { SourcesPage } from './pages/SourcesPage'
 import { ApplicationsProvider } from './state/ApplicationsContext'
 
 function App() {
@@ -30,6 +31,7 @@ function App() {
           <Route path="/resume" element={<ResumePage />} />
           <Route path="/resume/review/:reviewId" element={<ReviewPage />} />
           <Route path="/learn" element={<LearnFinderPage />} />
+          <Route path="/sources" element={<SourcesPage />} />
           <Route path="/settings" element={<SettingsPage />} />
         </Routes>
       </Layout>

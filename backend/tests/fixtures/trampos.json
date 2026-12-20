@@ -1,0 +1,665 @@
+{
+ "opportunities": [
+  {
+   "id": 775247,
+   "name": "Operador(a) de Marketplace Pleno - Mercado Livre",
+   "type_name": "Emprego",
+   "type_slug": "emprego",
+   "apply_url": "",
+   "category_name": "Comercial",
+   "category_slug": "comercial",
+   "state": "SP",
+   "city": "São Paulo",
+   "hybrid": true,
+   "salary": "NÃO DIVULGADA",
+   "hide_ads": false,
+   "published_at": "2026-12-15T16:15:54.000-03:00",
+   "highlight": true,
+   "badges": [],
+   "already_applied": false,
+   "facebook_shares": "0",
+   "facebook_share_url": "http://www.facebook.com/share.php?u=http://trampos.co/oportunidades/775247-operador-a-de-marketplace",
+   "tweet_count": "0",
+   "twitter_share_url": "http://twitter.com/share?text=Oportunidade de Operador(a) de Marketplace Pleno - Mercado Livre @ Thermac Controles Industriais (via @trampos)&url=http://trampos.co/oportunidades/775247-operador-a-de-marketplace",
+   "email_shares": "41",
+   "email_share_url": "https://trampos.co/oportunidades/775247-operador-a-de-marketplace/share/email",
+   "whatsapp_shares": "22",
+   "whatsapp_share_url": "https://trampos.co/oportunidades/775247-operador-a-de-marketplace/share/whatsapp",
+   "custom_company_name": null,
+   "company": {
+    "id": 2002867,
+    "name": "Thermac Controles Industriais",
+    "logo": "//cdn2.trampos.co/companies/logos/2002867/605f6dc1ddeaa62127abcbffbd8c4f156206be65/medium/thermac.png",
+    "logo_mini": "//cdn2.trampos.co/companies/logos/2002867/85c6a8de8591ca41fa2306ab4f53a90d4afa9b42/mini/thermac.png",
+    "cover": "//cdn2.trampos.co/companies/covers/2002867/5786b1e48660ea673f8df42ed30f9a40cdcd509e/original/images.png",
+    "slug": "thermac",
+    "url": "https://trampos.co/thermac",
+    "description": "A Thermac Controles Industriais, de São Paulo, distribui termostatos, resistências elétricas, termômetros, manômetros e outros componentes para controle e geração de temperatura, usados em fornos, fritadeiras, caldeiras, estufas, máquinas de café e outros equipamentos. Atende empresas, técnicos e consumidores, é distribuidora exclusiva dos termostatos espanhóis TECASA no Brasil e atua desde 1998.",
+    "employees": "2-10 funcionários",
+    "networks": [
+     {
+      "id": 17101,
+      "icon": "fa fa-linkedin-square",
+      "name": "Linkedin",
+      "url": "http://linkedin.com/company/thermac-controles-industriais"
+     }
+    ]
+   }
+  },
+  {
+   "id": 775295,
+   "name": "[Vitrio] Analista de Salesforce Marketing Cloud Pleno (Publicidade)",
+   "type_name": "Emprego",
+   "type_slug": "emprego",
+   "apply_url": "",
+   "category_name": "Marketing",
+   "category_slug": "marketing",
+   "home_office": true,
+   "hybrid": false,
+   "salary": "R$ 4.500 a R$ 4.500",
+   "hide_ads": false,
+   "published_at": "2026-12-06T11:15:04.000-03:00",
+   "highlight": true,
+   "badges": [],
+   "already_applied": false,
+   "facebook_shares": "0",
+   "facebook_share_url": "http://www.facebook.com/share.php?u=http://trampos.co/oportunidades/775295-analista-de-salesforce-marketing",
+   "tweet_count": "0",
+   "twitter_share_url": "http://twitter.com/share?text=Oportunidade de [Vitrio] Analista de Salesforce Marketing Cloud Pleno (Publicidade) @ B&Partners (via @trampos)&url=http://trampos.co/oportunidades/775295-analista-de-salesforce-marketing",
+   "email_shares": "39",
+   "email_share_url": "https://trampos.co/oportunidades/775295-analista-de-salesforce-marketing/share/email",
+   "whatsapp_shares": "22",
+   "whatsapp_share_url": "https://trampos.co/oportunidades/775295-analista-de-salesforce-marketing/share/whatsapp",
+   "custom_company_name": null,
+   "company": {
+    "id": 961258,
+    "name": "B&Partners",
+    "logo": "//cdn3.trampos.co/companies/logos/961258/2230cc59105ed3987133dde1fc5d29c02dea9c50/medium/logo_Biosphera.PNG",
+    "logo_mini": "//cdn3.trampos.co/companies/logos/961258/3ef4de6a934bc66d2c5b43fa33549b75e9996273/mini/logo_Biosphera.PNG",
+    "cover": "//cdn3.trampos.co/companies/covers/961258/4bf3da42da70b36f07953acb5ed54426801bba7d/original/Biosphera_Logo.png",
+    "slug": "biosphera",
+    "url": "https://trampos.co/biosphera",
+    "description": "Somos a Biosphera.ntwk.\r\nUma network independente de empresas líderes em tecnologia, marketing, vendas e consultoria. Atuamos de forma integrada para acelerar o growth de marcas e negócios em um modelo AI-driven, onde inteligência artificial potencializa estratégias, decisões e performance. Nosso nome traduz o nosso propósito: ser um organismo em expansão contínua, que conecta especialistas, clientes e talentos em um só movimento de crescimento.\r\nNossas empresas são Biomas. Comunidades vivas com identidade, especialidades e talentos próprios, que se complementam na criação de soluções inteligentes e originais em um modelo AI-first.\r\nCada bioma preserva sua essência, sua cultura e forma única de pensar, ao mesmo tempo em que compartilha conhecimento e propósito dentro da network. Diferentes por natureza, mas conectados por um mesmo objetivo: impulsionar o crescimento de negócios.",
+    "employees": "501-1000 funcionários",
+    "networks": [
+     {
+      "id": 15155,
+      "icon": "fa fa-facebook-square",
+      "name": "Facebook",
+      "url": "http://www.facebook.com/BPartners.co"
+     },
+     {
+      "id": 15156,
+      "icon": "fa fa-instagram",
+      "name": "Instagram",
+      "url": "http://instagram.com/biosphera.ntwk"
+     },
+     {
+      "id": 16803,
+      "icon": "fa fa-linkedin-square",
+      "name": "Linkedin",
+      "url": "http://linkedin.com/company/i4164-probe"
+     }
+    ]
+   }
+  },
+  {
+   "id": 775312,
+   "name": "Analista de Customer Success",
+   "type_name": "Emprego",
+   "type_slug": "emprego",
+   "apply_url": "",
+   "category_name": "Customer Success",
+   "category_slug": "cs",
+   "state": "SP",
+   "city": "São Paulo",
+   "hybrid": false,
+   "salary": "NÃO DIVULGADA",
+   "hide_ads": false,
+   "published_at": "2026-12-04T15:42:39.000-03:00",
+   "highlight": true,
+   "badges": [
+    "Popular"
+   ],
+   "already_applied": false,
+   "facebook_shares": "0",
+   "facebook_share_url": "http://www.facebook.com/share.php?u=http://trampos.co/oportunidades/775312-analista-de-customer-success",
+   "tweet_count": "0",
+   "twitter_share_url": "http://twitter.com/share?text=Oportunidade de Analista de Customer Success @ MOONFLAG (via @trampos)&url=http://trampos.co/oportunidades/775312-analista-de-customer-success",
+   "email_shares": "33",
+   "email_share_url": "https://trampos.co/oportunidades/775312-analista-de-customer-success/share/email",
+   "whatsapp_shares": "20",
+   "whatsapp_share_url": "https://trampos.co/oportunidades/775312-analista-de-customer-success/share/whatsapp",
+   "custom_company_name": null,
+   "company": {
+    "id": 1483549,
+    "name": "MOONFLAG",
+    "logo": "//cdn4.trampos.co/companies/logos/1483549/cb26401d1828e3942afeda93a497d055f5f6010a/medium/moonflag-com-with-back.png",
+    "logo_mini": "//cdn4.trampos.co/companies/logos/1483549/45c18d866c68d3f1998878a2eed9179aa7058768/mini/moonflag-com-with-back.png",
+    "cover": "//cdn4.trampos.co/companies/covers/1483549/3236e6bf49c7a3cfaabadb10586be15eb31f4906/original/432924894_939336974864997_1248444602654173278_n.png",
+    "slug": "moonflag",
+    "url": "https://trampos.co/moonflag",
+    "description": "Composta por publicitários e contadores, a Moonflag é a única assessoria de marketing e vendas homologada pela FENACON (Federação Nacional de Contabilidade), desde o seu nascimento se destaca pela proximidade e entendimento do mercado contábil.\r\n\r\nNão apenas em aspectos de Marketing e Vendas, mas também em tudo que tange a operação de uma empresa contábil.\r\n\r\nEstão conosco empresários contábeis espalhados em mais de 20 estados Brasileiros e também em Portugal, o que eles têm em comum? Vontade de crescer usando marketing digital, e enxergaram na Moonflag o parceiro estratégico ideal para acompanhá-los nessa jornada.",
+    "employees": "11-50 funcionários",
+    "networks": [
+     {
+      "id": 16634,
+      "icon": "fa fa-facebook-square",
+      "name": "Facebook",
+      "url": "http://www.facebook.com/agmoonflag"
+     },
+     {
+      "id": 16635,
+      "icon": "fa fa-instagram",
+      "name": "Instagram",
+      "url": "http://instagram.com/agmoonflag/"
+     },
+     {
+      "id": 16636,
+      "icon": "fa fa-linkedin-square",
+      "name": "Linkedin",
+      "url": "http://linkedin.com/company/moonflag-marketing-e-vendas"
+     }
+    ]
+   }
+  },
+  {
+   "id": 775255,
+   "name": "Analista Financeiro - Contas a Receber",
+   "type_name": "Emprego",
+   "type_slug": "emprego",
+   "apply_url": "",
+   "category_name": "Administrativo e Financeiro",
+   "category_slug": "administrativo",
+   "state": "SP",
+   "city": "São Paulo",
+   "hybrid": false,
+   "salary": "R$ 3.000 a R$ 5.000",
+   "hide_ads": false,
+   "published_at": "2026-12-03T17:00:04.000-03:00",
+   "highlight": true,
+   "badges": [],
+   "already_applied": false,
+   "facebook_shares": "0",
+   "facebook_share_url": "http://www.facebook.com/share.php?u=http://trampos.co/oportunidades/775255-analista-financeiro",
+   "tweet_count": "0",
+   "twitter_share_url": "http://twitter.com/share?text=Oportunidade de Analista Financeiro - Contas a Receber @ Thermac Controles Industriais (via @trampos)&url=http://trampos.co/oportunidades/775255-analista-financeiro",
+   "email_shares": "32",
+   "email_share_url": "https://trampos.co/oportunidades/775255-analista-financeiro/share/email",
+   "whatsapp_shares": "20",
+   "whatsapp_share_url": "https://trampos.co/oportunidades/775255-analista-financeiro/share/whatsapp",
+   "custom_company_name": null,
+   "company": {
+    "id": 2002867,
+    "name": "Thermac Controles Industriais",
+    "logo": "//cdn2.trampos.co/companies/logos/2002867/605f6dc1ddeaa62127abcbffbd8c4f156206be65/medium/thermac.png",
+    "logo_mini": "//cdn2.trampos.co/companies/logos/2002867/85c6a8de8591ca41fa2306ab4f53a90d4afa9b42/mini/thermac.png",
+    "cover": "//cdn2.trampos.co/companies/covers/2002867/5786b1e48660ea673f8df42ed30f9a40cdcd509e/original/images.png",
+    "slug": "thermac",
+    "url": "https://trampos.co/thermac",
+    "description": "A Thermac Controles Industriais, de São Paulo, distribui termostatos, resistências elétricas, termômetros, manômetros e outros componentes para controle e geração de temperatura, usados em fornos, fritadeiras, caldeiras, estufas, máquinas de café e outros equipamentos. Atende empresas, técnicos e consumidores, é distribuidora exclusiva dos termostatos espanhóis TECASA no Brasil e atua desde 1998.",
+    "employees": "2-10 funcionários",
+    "networks": [
+     {
+      "id": 17101,
+      "icon": "fa fa-linkedin-square",
+      "name": "Linkedin",
+      "url": "http://linkedin.com/company/thermac-controles-industriais"
+     }
+    ]
+   }
+  },
+  {
+   "id": 775304,
+   "name": "Analista de BI Pleno",
+   "type_name": "Emprego",
+   "type_slug": "emprego",
+   "apply_url": "",
+   "category_name": "Análise e Gestão de Dados",
+   "category_slug": "dados",
+   "state": "SP",
+   "city": "São Paulo",
+   "hybrid": false,
+   "salary": "R$ 7.000 a R$ 8.000",
+   "hide_ads": false,
+   "published_at": "2026-12-03T16:46:37.000-03:00",
+   "highlight": true,
+   "badges": [],
+   "already_applied": false,
+   "facebook_shares": "0",
+   "facebook_share_url": "http://www.facebook.com/share.php?u=http://trampos.co/oportunidades/775304-analista-de-bi-pleno",
+   "tweet_count": "0",
+   "twitter_share_url": "http://twitter.com/share?text=Oportunidade de Analista de BI Pleno @ AtivGreen (via @trampos)&url=http://trampos.co/oportunidades/775304-analista-de-bi-pleno",
+   "email_shares": "29",
+   "email_share_url": "https://trampos.co/oportunidades/775304-analista-de-bi-pleno/share/email",
+   "whatsapp_shares": "19",
+   "whatsapp_share_url": "https://trampos.co/oportunidades/775304-analista-de-bi-pleno/share/whatsapp",
+   "custom_company_name": null,
+   "company": {
+    "id": 732798,
+    "name": "AtivGreen",
+    "logo": "//cdn3.trampos.co/companies/logos/732798/9156634bd978f9d2572f1cf0208131f0a78e01f7/medium/1664385807222.jpeg",
+    "logo_mini": "//cdn3.trampos.co/companies/logos/732798/c9b9fcc834e5cfb885dcbbc94f190d7693819cc7/mini/1664385807222.jpeg",
+    "cover": "//cdn3.trampos.co/companies/covers/732798/63e430457a6771bb8ff25fb5d40e278c9bef1111/original/1595607984116.jpeg",
+    "slug": "ativgreen",
+    "url": "https://trampos.co/ativgreen",
+    "description": "Innovate ideas, impactful results.\r\n\r\nEspecialistas em jornada do cliente, entregamos soluções 360º para marcas que não têm medo de ousar e inovar.\r\n\r\nSomos uma agência comprometida em transformar as necessidades dos nossos clientes em cases de sucesso. Há mais de 15 anos, atuamos com a criação, o aprimoramento e o fortalecimento de grandes marcas, com foco em publicidades digitais, identidades visuais, comunicações institucionais e de eventos.\r\n\r\nNosso time é diversificado, criativo e apaixonado pelo que faz. Atendemos às demandas sempre empenhados em combinar nosso know-how com efetividade na entrega, oferecendo um atendimento personalizado e um trabalho de excelência em todas as etapas do projeto.\r\n",
+    "employees": "101-200 funcionários ",
+    "networks": [
+     {
+      "id": 13006,
+      "icon": "fa fa-instagram",
+      "name": "Instagram",
+      "url": "http://instagram.com/ativgreen"
+     },
+     {
+      "id": 15593,
+      "icon": "fa fa-facebook-square",
+      "name": "Facebook",
+      "url": "http://www.facebook.com/ativgreen"
+     },
+     {
+      "id": 15594,
+      "icon": "fa fa-linkedin-square",
+      "name": "Linkedin",
+      "url": "http://linkedin.com/company/ativgreen"
+     }
+    ]
+   }
+  },
+  {
+   "id": 775288,
+   "name": "Analista de Mídia",
+   "type_name": "Emprego",
+   "type_slug": "emprego",
+   "apply_url": "",
+   "category_name": "Mídia",
+   "category_slug": "midia",
+   "state": "SP",
+   "city": "São Paulo",
+   "hybrid": false,
+   "salary": "NÃO DIVULGADA",
+   "hide_ads": false,
+   "published_at": "2026-12-03T10:11:35.000-03:00",
+   "highlight": true,
+   "badges": [],
+   "already_applied": false,
+   "facebook_shares": "0",
+   "facebook_share_url": "http://www.facebook.com/share.php?u=http://trampos.co/oportunidades/775288-analista-de-midia",
+   "tweet_count": "0",
+   "twitter_share_url": "http://twitter.com/share?text=Oportunidade de Analista de Mídia @ CONFIDENCIAL (via @trampos)&url=http://trampos.co/oportunidades/775288-analista-de-midia",
+   "email_shares": "11",
+   "email_share_url": "https://trampos.co/oportunidades/775288-analista-de-midia/share/email",
+   "whatsapp_shares": "3",
+   "whatsapp_share_url": "https://trampos.co/oportunidades/775288-analista-de-midia/share/whatsapp",
+   "custom_company_name": null,
+   "company": null
+  },
+  {
+   "id": 775206,
+   "name": "Analista de Growth e Performance",
+   "type_name": "Emprego",
+   "type_slug": "emprego",
+   "apply_url": "",
+   "category_name": "Marketing",
+   "category_slug": "marketing",
+   "state": "MG",
+   "city": "Uberaba ",
+   "hybrid": false,
+   "salary": "NÃO DIVULGADA",
+   "hide_ads": false,
+   "published_at": "2026-11-30T10:00:04.000-03:00",
+   "highlight": true,
+   "badges": [],
+   "already_applied": false,
+   "facebook_shares": "0",
+   "facebook_share_url": "http://www.facebook.com/share.php?u=http://trampos.co/oportunidades/775206-analista-de-growth-e-performance",
+   "tweet_count": "0",
+   "twitter_share_url": "http://twitter.com/share?text=Oportunidade de Analista de Growth e Performance @ Urus Agro (via @trampos)&url=http://trampos.co/oportunidades/775206-analista-de-growth-e-performance",
+   "email_shares": "33",
+   "email_share_url": "https://trampos.co/oportunidades/775206-analista-de-growth-e-performance/share/email",
+   "whatsapp_shares": "19",
+   "whatsapp_share_url": "https://trampos.co/oportunidades/775206-analista-de-growth-e-performance/share/whatsapp",
+   "custom_company_name": null,
+   "company": {
+    "id": 2002504,
+    "name": "Urus Agro",
+    "logo": "//cdn4.trampos.co/companies/logos/2002504/417ade32fd93c15f37dec4b1a95a10422e00bde0/medium/urus-group.jpg",
+    "logo_mini": "//cdn4.trampos.co/companies/logos/2002504/46b9aa2ab15eb377b093cc7102d89ef503393f41/mini/urus-group.jpg",
+    "cover": "//cdn0.trampos.co/assets/missing-company-cover-ab2f3a3813dce605aa4cce4689aa858ef3f7e22151c5166d61547147f33c9d0b.png",
+    "slug": "alta-genetics",
+    "url": "https://trampos.co/alta-genetics",
+    "description": "Unidade brasileira do grupo URUS, holding global de genética bovina, com sede em Uberaba (MG). Pela marca Alta Genetics, oferece genética de touros de leite e corte, serviços de reprodução e gestão de rebanho para produtores rurais.",
+    "employees": "mais de 1000 funcionários",
+    "networks": [
+     {
+      "id": 17137,
+      "icon": "fa fa-linkedin-square",
+      "name": "Linkedin",
+      "url": "http://linkedin.com/company/urus-group"
+     },
+     {
+      "id": 17138,
+      "icon": "fa fa-facebook-square",
+      "name": "Facebook",
+      "url": "http://www.facebook.com/urus.org"
+     }
+    ]
+   }
+  },
+  {
+   "id": 771851,
+   "name": "Analista de Mídia e Performance para E-commerces",
+   "type_name": "Emprego",
+   "type_slug": "emprego",
+   "apply_url": "https://wkf.ms/3X7S3z9",
+   "category_name": "Mídia",
+   "category_slug": "midia",
+   "home_office": true,
+   "hybrid": false,
+   "salary": "R$ 3.000 a R$ 5.000",
+   "hide_ads": false,
+   "published_at": "2026-11-27T22:31:30.000-03:00",
+   "highlight": true,
+   "badges": [
+    "Popular"
+   ],
+   "already_applied": false,
+   "facebook_shares": "0",
+   "facebook_share_url": "http://www.facebook.com/share.php?u=http://trampos.co/oportunidades/771851-analista-de-midia-e-performance",
+   "tweet_count": "0",
+   "twitter_share_url": "http://twitter.com/share?text=Oportunidade de Analista de Mídia e Performance para E-commerces @ Nexgenius (via @trampos)&url=http://trampos.co/oportunidades/771851-analista-de-midia-e-performance",
+   "email_shares": "53",
+   "email_share_url": "https://trampos.co/oportunidades/771851-analista-de-midia-e-performance/share/email",
+   "whatsapp_shares": "20",
+   "whatsapp_share_url": "https://trampos.co/oportunidades/771851-analista-de-midia-e-performance/share/whatsapp",
+   "custom_company_name": null,
+   "company": {
+    "id": 915471,
+    "name": "Nexgenius",
+    "logo": "//cdn1.trampos.co/companies/logos/915471/fa9c444ca8cf4bef8c8ecf5719cf24821651b774/medium/Nexgenius_-_Perfil_-_Novo.jpg",
+    "logo_mini": "//cdn1.trampos.co/companies/logos/915471/3befdd4c191b85cae45d3bc0fc5c3cb08ac5fa71/mini/Nexgenius_-_Perfil_-_Novo.jpg",
+    "cover": "//cdn1.trampos.co/companies/covers/915471/55b984bddad4aad94a567f88a6001c755e49ac34/original/nexgeniusagencia_cover.jpg",
+    "slug": "nexgenius",
+    "url": "https://trampos.co/nexgenius",
+    "description": "A Nexgenius é uma aceleradora brasileira de performance para e-commerces. Trabalhamos para que lojas virtuais cresçam com método, profundidade e visão de negócio.\r\n\r\nAtuamos em três frentes:\r\n\r\n- Aceleração. Performance completa para escalar e-commerces: tráfego pago, dados, criativos e CRO, sempre com leitura de funil e visão de negócio.\r\n\r\n- CRM. Retenção, automação e relacionamento com a base, da primeira compra à recompra.\r\n\r\n- Desenvolvimento. Criação, reformulação e migração de lojas virtuais pensadas para converter e escalar.\r\n\r\nEntendemos que o mercado de e-commerce amadureceu e hoje pede por método e visão do negócio em sua totalidade. Por isso atuamos como parceiros estratégicos de cada cliente.\r\n\r\nNossa cultura tem cinco pilares: profundidade, disciplina de documentação, comunicação clara, autonomia com responsabilidade e parceria com o cliente.\r\n\r\nSomos um time enxuto, técnico e horizontal, em modelo 100% remoto, com rotinas estruturadas e processos documentados. Valorizamos quem pensa, envolve e contribui para a evolução contínua da casa.\r\n\r\nFicamos em Orlândia (SP) e atendemos clientes em todo o Brasil.",
+    "employees": "2-10 funcionários",
+    "networks": [
+     {
+      "id": 13630,
+      "icon": "fa fa-instagram",
+      "name": "Instagram",
+      "url": "http://instagram.com/nexgenius"
+     },
+     {
+      "id": 13631,
+      "icon": "fa fa-linkedin-square",
+      "name": "Linkedin",
+      "url": "http://linkedin.com/company/nexgeniusagencia"
+     }
+    ]
+   }
+  },
+  {
+   "id": 775225,
+   "name": "Analista de Mídia",
+   "type_name": "Emprego",
+   "type_slug": "emprego",
+   "apply_url": "",
+   "category_name": "Mídia",
+   "category_slug": "midia",
+   "state": "SP",
+   "city": "São Paulo",
+   "hybrid": true,
+   "salary": "NÃO DIVULGADA",
+   "hide_ads": false,
+   "published_at": "2026-11-25T14:24:03.000-03:00",
+   "highlight": true,
+   "badges": [
+    "Melhores Empresas para Trabalhar"
+   ],
+   "already_applied": false,
+   "facebook_shares": "0",
+   "facebook_share_url": "http://www.facebook.com/share.php?u=http://trampos.co/oportunidades/775225-analista-de-midia",
+   "tweet_count": "0",
+   "twitter_share_url": "http://twitter.com/share?text=Oportunidade de Analista de Mídia @ SA365 (via @trampos)&url=http://trampos.co/oportunidades/775225-analista-de-midia",
+   "email_shares": "35",
+   "email_share_url": "https://trampos.co/oportunidades/775225-analista-de-midia/share/email",
+   "whatsapp_shares": "18",
+   "whatsapp_share_url": "https://trampos.co/oportunidades/775225-analista-de-midia/share/whatsapp",
+   "custom_company_name": null,
+   "company": {
+    "id": 5174,
+    "name": "SA365",
+    "logo": "//cdn4.trampos.co/companies/logos/5174/e857679ae68c4ef3c46e6a59829b97754ffdc4bf/medium/SA_Logo.jpeg",
+    "logo_mini": "//cdn4.trampos.co/companies/logos/5174/f1e730a34d571d6157b6561d03b4bc4b42f26700/mini/SA_Logo.jpeg",
+    "cover": "//cdn4.trampos.co/companies/covers/5174/671607aecef93140bb0b7569c8df5252c21d6d6b/original/sa365br_cover_%281%29.jpg",
+    "slug": "sa365",
+    "url": "https://trampos.co/sa365",
+    "description": "A SA365 é uma agência do grupo E.Life, especializada em soluções criativas e inovadoras para os negócios de algumas das marcas mais reconhecidas do mundo. Fundada em 2011, e com mais de 80 colaboradores espalhados pelos escritórios de São Paulo, Porto e Madrid, a SA365 se especializou na fusão de inovação e estratégias criativas em comunicação digital, consultoria, gestão de comunidades e influenciadores, desenvolvimento de plataformas, mídia e produção audiovisual.",
+    "employees": "101-200 funcionários ",
+    "networks": [
+     {
+      "id": 8251,
+      "icon": "fa fa-linkedin-square",
+      "name": "Linkedin",
+      "url": "http://linkedin.com/company/social-agency"
+     },
+     {
+      "id": 8254,
+      "icon": "fa fa-facebook-square",
+      "name": "Facebook",
+      "url": "http://www.facebook.com/sa365"
+     },
+     {
+      "id": 8297,
+      "icon": "fa fa-instagram",
+      "name": "Instagram",
+      "url": "http://instagram.com/sa365_br"
+     }
+    ]
+   }
+  },
+  {
+   "id": 775458,
+   "name": "Analista de CRM com Foco em Salesforce",
+   "type_name": "Emprego",
+   "type_slug": "emprego",
+   "apply_url": "",
+   "category_name": "Marketing",
+   "category_slug": "marketing",
+   "state": "SP",
+   "city": "São Paulo",
+   "hybrid": true,
+   "salary": "R$ 6.000 a R$ 7.000",
+   "hide_ads": false,
+   "published_at": "2026-12-20T14:30:04.000-03:00",
+   "highlight": false,
+   "badges": [],
+   "already_applied": false,
+   "facebook_shares": "0",
+   "facebook_share_url": "http://www.facebook.com/share.php?u=http://trampos.co/oportunidades/775458-analista-de-crm",
+   "tweet_count": "0",
+   "twitter_share_url": "http://twitter.com/share?text=Oportunidade de Analista de CRM com Foco em Salesforce @ CONFIDENCIAL (via @trampos)&url=http://trampos.co/oportunidades/775458-analista-de-crm",
+   "email_shares": "6",
+   "email_share_url": "https://trampos.co/oportunidades/775458-analista-de-crm/share/email",
+   "whatsapp_shares": "3",
+   "whatsapp_share_url": "https://trampos.co/oportunidades/775458-analista-de-crm/share/whatsapp",
+   "custom_company_name": null,
+   "company": null
+  },
+  {
+   "id": 775422,
+   "name": "Especialista em RD Station Marketing e CRM",
+   "type_name": "Emprego",
+   "type_slug": "emprego",
+   "apply_url": "",
+   "category_name": "Marketing",
+   "category_slug": "marketing",
+   "state": "São Paulo",
+   "city": "São Paulo",
+   "hybrid": false,
+   "salary": "R$ 4.000 a R$ 6.000",
+   "hide_ads": false,
+   "published_at": "2026-12-20T13:05:05.000-03:00",
+   "highlight": false,
+   "badges": [],
+   "already_applied": false,
+   "facebook_shares": "0",
+   "facebook_share_url": "http://www.facebook.com/share.php?u=http://trampos.co/oportunidades/775422-especialista-em-rd-station-marketing-e-crm",
+   "tweet_count": "0",
+   "twitter_share_url": "http://twitter.com/share?text=Oportunidade de Especialista em RD Station Marketing e CRM @ Agência Lab8 (via @trampos)&url=http://trampos.co/oportunidades/775422-especialista-em-rd-station-marketing-e-crm",
+   "email_shares": "3",
+   "email_share_url": "https://trampos.co/oportunidades/775422-especialista-em-rd-station-marketing-e-crm/share/email",
+   "whatsapp_shares": "2",
+   "whatsapp_share_url": "https://trampos.co/oportunidades/775422-especialista-em-rd-station-marketing-e-crm/share/whatsapp",
+   "custom_company_name": null,
+   "company": {
+    "id": 1103099,
+    "name": "Agência Lab8",
+    "logo": "//cdn4.trampos.co/companies/logos/1103099/60fc7a2b92464c3975daacd23de2db2be5a02f78/medium/452875511_480479571399870_5274272460086547532_n.jpg",
+    "logo_mini": "//cdn4.trampos.co/companies/logos/1103099/2307cc06ca2b7a7b8698ec7aa900d39bf233c836/mini/452875511_480479571399870_5274272460086547532_n.jpg",
+    "cover": "//cdn4.trampos.co/companies/covers/1103099/2866b32e9abbf5c721fe46e2ff7e9e2597d16e8d/original/Capture.PNG",
+    "slug": "agencia-lab8",
+    "url": "https://trampos.co/agencia-lab8",
+    "description": "Somos uma agência inovadora, eficaz e criativa focada em tornar empresas e pessoas empoderadas digitalmente e bem posicionadas no mercado.\r\n\r\nNossas soluções de comunicação incluem vídeos, animações 2D e 3D, e-mail marketing, criação de conteúdo, criação e desenvolvimento de campanhas, gerenciamento de mídias sociais, e-mail marketing e publicidades com influenciadores digitais.\r\n\r\nO que nos move é ajudar nossos clientes a conquistarem o mundo e inspirarem pessoas!",
+    "employees": "11-50 funcionários",
+    "networks": [
+     {
+      "id": 15654,
+      "icon": "fa fa-facebook-square",
+      "name": "Facebook",
+      "url": "http://www.facebook.com/lab8agencia"
+     },
+     {
+      "id": 15655,
+      "icon": "fa fa-instagram",
+      "name": "Instagram",
+      "url": "http://instagram.com/agencialab8"
+     },
+     {
+      "id": 15656,
+      "icon": "fa fa-linkedin-square",
+      "name": "Linkedin",
+      "url": "http://linkedin.com/company/agência-lab8"
+     }
+    ]
+   }
+  },
+  {
+   "id": 775448,
+   "name": "Analista Contábil Pleno",
+   "type_name": "Emprego",
+   "type_slug": "emprego",
+   "apply_url": "",
+   "category_name": "Administrativo e Financeiro",
+   "category_slug": "administrativo",
+   "state": "SP",
+   "city": "São Paulo",
+   "hybrid": false,
+   "salary": "R$ 4.500 a R$ 7.000",
+   "hide_ads": false,
+   "published_at": "2026-12-19T11:45:06.000-03:00",
+   "highlight": false,
+   "badges": [],
+   "already_applied": false,
+   "facebook_shares": "0",
+   "facebook_share_url": "http://www.facebook.com/share.php?u=http://trampos.co/oportunidades/775448-analista-contabil",
+   "tweet_count": "0",
+   "twitter_share_url": "http://twitter.com/share?text=Oportunidade de Analista Contábil Pleno @ CONFIDENCIAL (via @trampos)&url=http://trampos.co/oportunidades/775448-analista-contabil",
+   "email_shares": "6",
+   "email_share_url": "https://trampos.co/oportunidades/775448-analista-contabil/share/email",
+   "whatsapp_shares": "3",
+   "whatsapp_share_url": "https://trampos.co/oportunidades/775448-analista-contabil/share/whatsapp",
+   "custom_company_name": null,
+   "company": null
+  }
+ ],
+ "types": [
+  {
+   "name": "Emprego",
+   "slug": "emprego",
+   "count": 45
+  }
+ ],
+ "categories": [
+  {
+   "name": "Social Media",
+   "slug": "social-media",
+   "count": 2
+  },
+  {
+   "name": "Tecnologia da Informação",
+   "slug": "ti",
+   "count": 2
+  },
+  {
+   "name": "Marketing",
+   "slug": "marketing",
+   "count": 9
+  },
+  {
+   "name": "Planejamento",
+   "slug": "planejamento",
+   "count": 1
+  },
+  {
+   "name": "Atendimento Publicitário",
+   "slug": "atendimento",
+   "count": 2
+  },
+  {
+   "name": "Jornalismo e Conteúdo",
+   "slug": "jornalismo",
+   "count": 1
+  },
+  {
+   "name": "Rádio e TV",
+   "slug": "rtv",
+   "count": 1
+  },
+  {
+   "name": "Mídia",
+   "slug": "midia",
+   "count": 13
+  },
+  {
+   "name": "Comercial",
+   "slug": "comercial",
+   "count": 2
+  },
+  {
+   "name": "Análise e Gestão de Dados",
+   "slug": "dados",
+   "count": 1
+  },
+  {
+   "name": "Projetos e Operações ",
+   "slug": "projetos",
+   "count": 1
+  },
+  {
+   "name": "Administrativo e Financeiro",
+   "slug": "administrativo",
+   "count": 8
+  },
+  {
+   "name": "Customer Success",
+   "slug": "cs",
+   "count": 1
+  },
+  {
+   "name": "Relações Públicas",
+   "slug": "rp",
+   "count": 1
+  }
+ ],
+ "pagination": {
+  "total": 45,
+  "total_pages": 4,
+  "per_page": 12
+ },
+ "viewed": {
+  "op_viewed": null
+ }
+}

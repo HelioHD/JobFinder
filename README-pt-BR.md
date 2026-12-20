@@ -2,9 +2,9 @@
 
 > [English version](README.md)
 
-Site pessoal pra buscar vagas em várias fontes (Vagas.com, InfoJobs, Indeed Brasil, Trampos.co, LinkedIn público, We Work Remotely, Remotive, Arbeitnow) com filtros totalmente personalizáveis (tipo de vaga, presencial / remoto BR / remoto mundo, palavras-chave, salário, senioridade, **bairro/região específica**...) e envio das vagas escolhidas por e-mail.
+Site pessoal pra buscar vagas em várias fontes (Vagas.com, Gupy, InfoJobs, Indeed Brasil, Trampos.co, LinkedIn público, We Work Remotely, Remotive, Arbeitnow) com filtros totalmente personalizáveis (tipo de vaga, presencial / remoto BR / remoto mundo, palavras-chave, salário, senioridade, **bairro/região específica**...) e envio das vagas escolhidas por e-mail.
 
-> **Status atual**: Etapas 1–14 concluídas. **9 fontes registradas** (8 ativas + Google Jobs como toggle manual), filtros salvos, alertas automáticos por e-mail (Gmail SMTP), banco SQLite, deduplicação entre fontes, perfil do candidato importado do LinkedIn ou de um currículo em PDF, vagas ranqueadas contra esse perfil por IA local, analisador do perfil do LinkedIn e gerador de currículo no formato que os filtros de RH leem (PDF + Word), com banca de sete avaliadores por vaga, e acompanhamento de candidaturas.
+> **Status atual**: Etapas 1–16 concluídas. **10 fontes registradas** (9 ativas + Google Jobs desligado), painel de saúde das fontes e testes dos scrapers, filtros salvos, alertas automáticos por e-mail (Gmail SMTP), banco SQLite, deduplicação entre fontes, perfil do candidato importado do LinkedIn ou de um currículo em PDF, vagas ranqueadas contra esse perfil por IA local, analisador do perfil do LinkedIn e gerador de currículo no formato que os filtros de RH leem (PDF + Word), com banca de sete avaliadores por vaga, e acompanhamento de candidaturas.
 
 ## Roadmap por etapas
 
@@ -23,7 +23,7 @@ Site pessoal pra buscar vagas em várias fontes (Vagas.com, InfoJobs, Indeed Bra
 - [x] **Etapa 13** — Banca do currículo (sete avaliadores por vaga) + gerador de currículo para ATS (PDF + Word)
 - [x] **Etapa 14** — Tracker de candidaturas
 - [x] **Etapa 15** — Envio por e-mail com fila de aprovação
-- [ ] **Etapa 16** — Scraping confiável (painel de saúde, testes, Gupy)
+- [x] **Etapa 16** — Scraping confiável: painel de saúde, testes com página salva, Gupy, descrição do Indeed
 - [ ] **Etapa 17** — UX (dashboard do dia, CSV, resumo diário)
 
 ## Banco de dados e deduplicação (etapa 9)
@@ -86,8 +86,8 @@ Lições que moldaram o desenho:
   só pelo título, o modelo inventava requisitos. Antes da avaliação, cada vaga
   só com título ganha o texto completo da página dela
   (`app/services/job_details.py`): o `jobs-guest/.../jobPosting/{id}` do
-  LinkedIn, ou o JSON-LD `JobPosting` da página. O Indeed bloqueia HTTP simples
-  e fica de fora. Com a descrição real o ranking mudou muito: um "Desenvolvedor
+  LinkedIn, ou o JSON-LD `JobPosting` da página. O Indeed bloqueia HTTP simples,
+  então usa o navegador do Scrapling na versão mobile da vaga (etapa 16). Com a descrição real o ranking mudou muito: um "Desenvolvedor
   Backend" de um grande varejista pedia Java/Spring, e várias vagas "Node.js
   Developer (Remote)" eram trabalho de treinar IA.
 - **O "não aceito" é checado no código, não pelo modelo**, que apontava termos
@@ -236,6 +236,34 @@ local. **Nada sai sem você aprovar.**
   então clique duplo não manda duas vezes; envio interrompido por reinício
   volta como rascunho com aviso pra conferir a pasta Enviados antes.
 
+## Scraping confiável (etapa 16)
+
+Site de vaga muda sem avisar, e quase sempre o scraper não dá erro: só para de
+trazer vaga. A etapa 16 serve pra perceber isso logo.
+
+- **Aba "Saúde das fontes"** (`/sources`): toda busca, manual ou de alerta, grava
+  por fonte quando rodou, quanto tempo levou, quantas vagas trouxe e o erro, se
+  teve (tabela `sourceRuns`, guarda as 200 últimas por fonte). A fonte fica
+  **vermelha** quando a última busca deu erro e **amarela** quando terminou sem
+  erro mas sem nenhuma vaga, que é como um site que mudou costuma aparecer. O
+  botão "Testar agora" roda a fonte com um termo amplo na hora.
+- Cada fonte tem **150 segundos** pra responder. Se passar, conta como falha e não
+  trava a busca das outras.
+- **Testes** (`backend/tests`, `pytest` do `requirements-dev.txt`): cada parser lê uma página real salva
+  em `tests/fixtures` e precisa tirar pelo menos 5 vagas com título, empresa e
+  link. `pytest --live` roda as fontes de verdade. Quando um site mudar de
+  propósito, `python -m tests.capture_fixtures <fonte>` salva a página nova.
+- **Gupy** entrou como fonte. A página de busca do portal traz as vagas em JSON
+  (`__NEXT_DATA__`) com a descrição completa, então a vaga já chega pronta pra
+  IA. Filtra por estado e remoto.
+- **Trampos.co** estava quebrado em silêncio: as páginas por categoria passaram a
+  dar 404 e o scraper ignorava. Agora usa a API JSON do próprio site, com busca
+  por termo e salário.
+- **Indeed** ganhou descrição: a página da vaga no desktop pede login, mas a
+  versão mobile (`/m/viewjob`) ainda traz o JSON-LD. O Indeed às vezes responde
+  com a tela de login, por isso são até 3 tentativas na mesma sessão. Leva de 5
+  a 15 segundos por vaga e só roda quando a vaga vai ser avaliada.
+
 ## Visual
 
 A interface segue a base **Delfino UI**, comum aos projetos do autor:
@@ -270,8 +298,9 @@ sem navegação anônima.
 |---|---|---|
 | **Vagas.com** | HTML SSR (`vagas-em-{cidade}` / `vagas-de-{kw}-em-{cidade}`) | BR generalista, melhor por cidade do que por UF |
 | **InfoJobs BR** | HTML SSR (`/empregos-em-{slug-uf}.aspx`) | BR generalista, regional + home-office |
+| **Gupy** | JSON `__NEXT_DATA__` da página de busca do portal | BR generalista, grandes empresas, descrição completa |
 | **Indeed Brasil** | Scrapling (browser undetected) | BR generalista, **forte em não-tech** (varejo, alimentação, atendimento) e busca por **bairro/proximidade** (ex.: "Asa Norte, Brasília - DF") |
-| **Trampos.co** | JSON embutido em `window.initialLoad` | BR tech / comunicação / design |
+| **Trampos.co** | API JSON `/api/v2/opportunities` | BR tech / comunicação / design |
 | **LinkedIn (público)** | Endpoint `jobs-guest` + fallback Scrapling (browser undetected) | BR + mundo, guest rápido + fallback quando dá 429. A região vai como texto livre; só o geoId do Brasil é usado (os de estado/cidade apontavam pra Manchester e Florença) |
 | **We Work Remotely** | RSS oficial por categoria | Remoto worldwide, foco tech |
 | **Remotive** | API JSON pública | Remoto worldwide |
@@ -355,6 +384,8 @@ API em `http://127.0.0.1:8765` (docs em `/docs`). App em `http://localhost:5173`
 | GET  | `/health` | Status da API, fontes, scheduler e config de e-mail |
 | GET  | `/settings` | Status mascarado SMTP + jobs agendados |
 | GET  | `/sources` | Lista das fontes (scrapers) disponíveis |
+| GET  | `/sources/health` | Saúde de cada fonte: status, último sucesso, erro, médias |
+| POST | `/sources/{fonte}/check` | Roda uma fonte agora com um termo de teste |
 | POST | `/scrape` | Faz scraping ao vivo com um `JobFilter` e persiste |
 | POST | `/jobs/search` | Aplica filtro só sobre vagas já armazenadas |
 | GET  | `/jobs?limit=&offset=` | Lista vagas persistidas |
@@ -461,7 +492,7 @@ JobFinder/
 │   │   ├── bootstrap.py             # Registra scrapers e abre o banco
 │   │   ├── config.py                # Settings via .env
 │   │   ├── api/
-│   │   │   ├── jobs.py              # /scrape, /jobs, /sources
+│   │   │   ├── jobs.py              # /scrape, /jobs, /sources, /sources/health
 │   │   │   ├── filters.py           # CRUD + run-now + test-email
 │   │   │   ├── courses.py           # LearnFinder
 │   │   │   ├── profile.py           # perfil do candidato + importações
@@ -474,7 +505,7 @@ JobFinder/
 │   │   ├── models/                  # job.py (Job, JobFilter, SavedFilter, enums) + course.py + profile.py
 │   │   ├── scrapers/                # arbeitnow, infojobs, remotive,
 │   │   │                            # vagas_com, trampos, weworkremotely,
-│   │   │                            # linkedin, indeed, google_jobs (+ _playwright)
+│   │   │                            # linkedin, indeed, gupy, google_jobs (+ _playwright)
 │   │   └── services/
 │   │       ├── db.py                # conexão SQLite + migrações
 │   │       ├── legacy_import.py     # importa os JSON antigos uma única vez
@@ -493,11 +524,13 @@ JobFinder/
 │   │       ├── job_details.py       # descrição completa da página da vaga
 │   │       ├── matcher.py           # word-boundary, aliases, accent-insensitive
 │   │       ├── scrape_service.py    # orquestra scrapers
+│   │       ├── source_health.py     # registra cada busca por fonte + timeout + painel
 │   │       ├── email_service.py     # SMTP Gmail + templates HTML
 │   │       ├── alert_service.py     # combina scrape + dedup + e-mail
 │   │       └── scheduler.py         # APScheduler async
 │   ├── data/                        # jobfinder.db (gitignored) + curated_*.json
 │   ├── .env / .env.example
+│   ├── tests/                       # pytest: parsers com página salva, saúde, --live
 │   └── requirements.txt
 ├── frontend/
 │   ├── src/
@@ -521,6 +554,7 @@ JobFinder/
 │   │       ├── OutboxPage.tsx       # fila de aprovação e histórico de envios
 │   │       ├── ProfilePage.tsx      # perfil do candidato + importações
 │   │       ├── FiltersPage.tsx      # filtros salvos + ações
+│   │       ├── SourcesPage.tsx      # saúde das fontes
 │   │       └── SettingsPage.tsx     # SMTP + scheduler
 │   ├── index.html
 │   ├── vite.config.ts               # proxy /api -> backend
@@ -536,6 +570,7 @@ JobFinder/
 3. Implemente `async def fetch(self, jobFilter: JobFilter) -> list[Job]`.
 4. Registre em `app/bootstrap.py` e adicione o ID em `JobSource` em `app/models/job.py`.
 5. Adicione o ID e o label em `frontend/src/api/types.ts` (`JobSource` + `SOURCE_LABELS`).
+6. Deixe o parsing numa função pura, salve uma página real em `backend/tests/fixtures` e inclua a fonte em `PARSERS` no `tests/test_scrapers.py`.
 
 Se a fonte exigir JavaScript, importe `browserPage` de `app/scrapers/_playwright.py` — ele já cuida do lifecycle do Chromium, user-agent, viewport e bloqueio de imagens/fontes.
 

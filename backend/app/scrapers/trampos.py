@@ -1,8 +1,7 @@
 from __future__ import annotations
 
-import json
 from datetime import datetime
-from typing import Any, Iterable, Optional
+from typing import Any, Optional
 
 from app.models.job import Job, JobFilter, JobSource, JobType, LocationMode
 from app.scrapers.base import BaseScraper, ScrapeError, httpClient
@@ -10,16 +9,10 @@ from app.services.dedup import stripAccents
 
 BASE_URL = "https://trampos.co"
 
-CATEGORY_SLUGS: list[str] = [
-    "ti",
-    "design",
-    "dados",
-    "marketing",
-    "midia",
-    "criacao",
-    "produto",
-    "comercial",
-]
+API_URL = f"{BASE_URL}/api/v2/opportunities"
+MAX_KEYWORDS = 3
+MAX_PAGES = 2
+FALLBACK_CATEGORY = "ti"
 
 TYPE_MAP: dict[str, JobType] = {
     "emprego": JobType.FULL_TIME,
@@ -48,53 +41,6 @@ def resolveUf(region: Optional[str]) -> Optional[str]:
         if len(token) == 2 and token.upper() in UF_NAMES.values():
             return token.upper()
     return None
-
-
-def balancedJson(text: str, start: int) -> Optional[str]:
-    # Brace counting instead of a regex: the embedded config is deeply nested.
-    depth = 0
-    inString = False
-    escaped = False
-    index = start
-    while index < len(text):
-        char = text[index]
-        if inString:
-            if escaped:
-                escaped = False
-            elif char == "\\":
-                escaped = True
-            elif char == '"':
-                inString = False
-        else:
-            if char == '"':
-                inString = True
-            elif char == "{":
-                depth += 1
-            elif char == "}":
-                depth -= 1
-                if depth == 0:
-                    return text[start : index + 1]
-        index += 1
-    return None
-
-
-def extractInitialConfig(html: str) -> Optional[dict[str, Any]]:
-    markerIndex = html.find("window.initialLoad")
-    if markerIndex < 0:
-        return None
-    configIndex = html.find("config:", markerIndex)
-    if configIndex < 0:
-        return None
-    brace = html.find("{", configIndex)
-    if brace < 0:
-        return None
-    raw = balancedJson(html, brace)
-    if not raw:
-        return None
-    try:
-        return json.loads(raw)
-    except json.JSONDecodeError:
-        return None
 
 
 def normalizeState(value: Any) -> str:
@@ -126,6 +72,12 @@ def flattenUnique(value: Any) -> str:
     return ""
 
 
+def salaryText(value: Any) -> Optional[str]:
+    if not isinstance(value, str) or not any(char.isdigit() for char in value):
+        return None
+    return value.strip()
+
+
 def parsePublished(value: Any) -> Optional[datetime]:
     if not isinstance(value, str):
         return None
@@ -142,58 +94,40 @@ def parsePublished(value: Any) -> Optional[datetime]:
 class TramposScraper(BaseScraper):
     sourceId = JobSource.TRAMPOS
     name = "Trampos.co"
-    description = "Portal BR de vagas em comunicação e tech (JSON embutido na página)."
+    description = "Portal BR de vagas em comunicação e tech (API JSON do próprio site)."
 
     async def fetch(self, jobFilter: JobFilter) -> list[Job]:
-        results: list[Job] = []
-        seenIds: set[str] = set()
-        urls = self.buildUrls(jobFilter)
-
-        try:
-            async with httpClient() as client:
-                for url in urls:
+        results: dict[str, Job] = {}
+        failures: list[str] = []
+        async with httpClient(headers={"Accept": "application/json"}) as client:
+            for params in self.buildQueries(jobFilter):
+                for page in range(1, MAX_PAGES + 1):
                     try:
-                        response = await client.get(url)
-                    except Exception:
-                        continue
-                    if response.status_code != 200:
-                        continue
-                    config = extractInitialConfig(response.text)
-                    if not config:
-                        continue
-                    for raw in self.iterOpportunities(config):
-                        job = self.parseOpportunity(raw, jobFilter)
-                        if not job:
-                            continue
-                        if job.id in seenIds:
-                            continue
-                        seenIds.add(job.id)
-                        results.append(job)
-        except Exception as exc:  # noqa: BLE001
-            raise ScrapeError(self.sourceId, f"Erro ao buscar: {exc}") from exc
+                        response = await client.get(API_URL, params={**params, "page": page})
+                        response.raise_for_status()
+                        payload = response.json()
+                    except Exception as error:  # noqa: BLE001
+                        failures.append(f"{params} p{page}: {error}")
+                        break
+                    if "opportunities" not in payload:
+                        raise ScrapeError(self.sourceId, "layout mudou: resposta sem 'opportunities'")
+                    for raw in payload["opportunities"]:
+                        if (job := self.parseOpportunity(raw, jobFilter)) and job.id not in results:
+                            results[job.id] = job
+                    if page >= int((payload.get("pagination") or {}).get("total_pages") or 1):
+                        break
+        if failures and not results:
+            raise ScrapeError(self.sourceId, "; ".join(failures))
+        return list(results.values())
 
-        return results
-
-    def buildUrls(self, jobFilter: JobFilter) -> list[str]:
-        urls: list[str] = []
+    def buildQueries(self, jobFilter: JobFilter) -> list[dict[str, str]]:
+        base: dict[str, str] = {}
         if jobFilter.locationMode == LocationMode.REMOTE_BRAZIL:
-            urls.append(f"{BASE_URL}/oportunidades/home-office")
-        urls.append(f"{BASE_URL}/oportunidades/categoria/ti")
-        urls.append(f"{BASE_URL}/oportunidades/categoria/dados")
-        urls.append(f"{BASE_URL}/oportunidades/categoria/produto")
-        urls.append(f"{BASE_URL}/oportunidades")
-        return list(dict.fromkeys(urls))
-
-    def iterOpportunities(self, config: dict[str, Any]) -> Iterable[dict[str, Any]]:
-        for item in config.get("highlighted_opportunities") or []:
-            if isinstance(item, dict):
-                yield item
-        for group in config.get("opportunity_groups") or []:
-            if not isinstance(group, dict):
-                continue
-            for item in group.get("opportunities") or []:
-                if isinstance(item, dict):
-                    yield item
+            base["lc"] = "home-office"
+        keywords = [keyword for keyword in jobFilter.keywords if keyword][:MAX_KEYWORDS]
+        if not keywords:
+            return [{**base, "ct": FALLBACK_CATEGORY}]
+        return [{**base, "tr": keyword} for keyword in keywords]
 
     def parseOpportunity(self, raw: dict[str, Any], jobFilter: JobFilter) -> Optional[Job]:
         opportunityId = raw.get("id")
@@ -205,8 +139,10 @@ class TramposScraper(BaseScraper):
             return None
         title = name.title() if name == name.lower() else name
 
-        companyField = raw.get("company_name")
-        if isinstance(companyField, list):
+        companyField = raw.get("custom_company_name") or raw.get("company_name") or raw.get("company")
+        if isinstance(companyField, dict):
+            company = str(companyField.get("name") or "Empresa não informada").strip()
+        elif isinstance(companyField, list):
             company = next(
                 (str(item).strip() for item in companyField if item),
                 "Empresa não informada",
@@ -247,5 +183,6 @@ class TramposScraper(BaseScraper):
             description=description,
             url=url,
             tags=tags,
+            salaryText=salaryText(raw.get("salary")),
             postedAt=parsePublished(raw.get("published_at")),
         )

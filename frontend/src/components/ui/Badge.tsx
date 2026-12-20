@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { cn } from '../../lib/cn'
 
-type Variant = 'default' | 'remote' | 'onsite' | 'success' | 'warning' | 'info'
+type Variant = 'default' | 'remote' | 'onsite' | 'success' | 'warning' | 'danger' | 'info'
 
 const variants: Record<Variant, string> = {
   default: 'bg-raised text-ink-soft border-line',
@@ -9,6 +9,7 @@ const variants: Record<Variant, string> = {
   onsite: 'bg-warning/10 text-warning border-warning/30',
   success: 'bg-success/10 text-success border-success/30',
   warning: 'bg-warning/10 text-warning border-warning/30',
+  danger: 'bg-danger/10 text-danger border-danger/30',
   info: 'bg-brand-soft text-accent border-accent/30',
 }
 

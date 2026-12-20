@@ -5,6 +5,7 @@ from app.scrapers.base import registry
 from app.scrapers.course_base import courseRegistry
 from app.scrapers.curated_courses import CuratedCourseScraper
 from app.scrapers.google_jobs import GoogleJobsScraper
+from app.scrapers.gupy import GupyScraper
 from app.scrapers.indeed import IndeedScraper
 from app.scrapers.infojobs import InfoJobsScraper
 from app.scrapers.linkedin import LinkedInScraper
@@ -26,6 +27,7 @@ def init() -> None:
         return
     for scraper in (
         VagasComScraper(),
+        GupyScraper(),
         InfoJobsScraper(),
         TramposScraper(),
         IndeedScraper(),

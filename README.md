@@ -2,9 +2,9 @@
 
 > [Versão em português](README-pt-BR.md)
 
-Personal job search site that pulls listings from several sources (Vagas.com, InfoJobs, Indeed Brasil, Trampos.co, public LinkedIn, We Work Remotely, Remotive, Arbeitnow) with fully customizable filters (job type, on-site / remote Brazil / remote worldwide, keywords, salary, seniority, **specific neighborhood/region**...) and emails the chosen listings.
+Personal job search site that pulls listings from several sources (Vagas.com, Gupy, InfoJobs, Indeed Brasil, Trampos.co, public LinkedIn, We Work Remotely, Remotive, Arbeitnow) with fully customizable filters (job type, on-site / remote Brazil / remote worldwide, keywords, salary, seniority, **specific neighborhood/region**...) and emails the chosen listings.
 
-> **Current status**: stages 1–14 done. **9 registered sources** (8 active + Google Jobs as a manual toggle), saved filters, automatic email alerts (Gmail SMTP), SQLite database, cross-source deduplication, a candidate profile imported from LinkedIn or a PDF CV, jobs ranked against that profile by a local AI, a LinkedIn profile analyzer, and an ATS-friendly resume generator (PDF + Word) with a seven-reviewer panel per job, and an application tracker.
+> **Current status**: stages 1–16 done. **10 registered sources** (9 active + Google Jobs off), a source health panel and scraper tests, saved filters, automatic email alerts (Gmail SMTP), SQLite database, cross-source deduplication, a candidate profile imported from LinkedIn or a PDF CV, jobs ranked against that profile by a local AI, a LinkedIn profile analyzer, and an ATS-friendly resume generator (PDF + Word) with a seven-reviewer panel per job, and an application tracker.
 
 ## Roadmap
 
@@ -23,7 +23,7 @@ Personal job search site that pulls listings from several sources (Vagas.com, In
 - [x] **Stage 13** — Resume panel (seven reviewers per job) + ATS-friendly resume generator (PDF + Word)
 - [x] **Stage 14** — Application tracker
 - [x] **Stage 15** — Email applications through an approval queue
-- [ ] **Stage 16** — Reliable scraping (health panel, tests, Gupy)
+- [x] **Stage 16** — Reliable scraping: health panel, saved-page tests, Gupy, Indeed descriptions
 - [ ] **Stage 17** — UX (daily dashboard, CSV export, daily digest)
 
 ## Database and deduplication (stage 9)
@@ -85,8 +85,8 @@ Lessons that shaped it:
   title alone, the model invented requirements. Before assessing, each
   title-only job gets its full text from the job page
   (`app/services/job_details.py`): LinkedIn's `jobs-guest/.../jobPosting/{id}`,
-  otherwise the page's JSON-LD `JobPosting`. Indeed blocks plain HTTP and is
-  skipped. With real descriptions the ranking changed a lot: a "Backend
+  otherwise the page's JSON-LD `JobPosting`. Indeed blocks plain HTTP, so it
+  uses the Scrapling browser on the mobile job page (stage 16). With real descriptions the ranking changed a lot: a "Backend
   Developer" at a large retailer turned out to require Java/Spring, and several
   "Node.js Developer (Remote)" posts were AI-training gigs.
 - **Deal-breakers are matched in code, not by the model**, which flagged terms
@@ -233,6 +233,34 @@ AI. **Nothing is sent until you approve it.**
   click cannot send twice; a send interrupted by a restart comes back as a
   draft with a warning to check Gmail's Sent folder first.
 
+## Reliable scraping (stage 16)
+
+Job sites change without notice, and the scraper rarely raises an error: it just
+stops returning jobs. Stage 16 makes that visible right away.
+
+- **"Source health" tab** (`/sources`): every search, manual or alert, records
+  per source when it ran, how long it took, how many jobs it returned and the
+  error, if any (`sourceRuns` table, last 200 per source). A source turns
+  **red** when its last search failed and **yellow** when it finished without
+  error but with no jobs, which is how a changed site usually shows up. "Test
+  now" runs the source right away with a broad term.
+- Each source gets **150 seconds**. Past that it counts as a failure and does not
+  hold up the other sources.
+- **Tests** (`backend/tests`, `pytest` from `requirements-dev.txt`): each parser reads a real page saved in
+  `tests/fixtures` and must extract at least 5 jobs with title, company and
+  link. `pytest --live` hits the real sites. When a site changes on purpose,
+  `python -m tests.capture_fixtures <source>` saves the new page.
+- **Gupy** is a new source. The portal's search page carries the jobs as JSON
+  (`__NEXT_DATA__`) with the full description, so they arrive ready for the AI.
+  Filters by state and remote.
+- **Trampos.co** was silently broken: its category pages started returning 404
+  and the scraper ignored it. It now uses the site's own JSON API, with keyword
+  search and salary.
+- **Indeed** now has descriptions: the desktop job page asks for login, but the
+  mobile one (`/m/viewjob`) still serves the JSON-LD. Indeed sometimes answers
+  with the login screen, so it tries up to 3 times in the same session. It takes
+  5 to 15 seconds per job and only runs when a job is about to be assessed.
+
 ## Look and feel
 
 The UI follows the **Delfino UI** base shared by the author's projects:
@@ -268,10 +296,11 @@ with no anonymous browsing.
 | **Vagas.com** | SSR HTML (`vagas-em-{city}` / `vagas-de-{kw}-em-{city}`) | Brazil, all fields; better by city than by state |
 | **InfoJobs BR** | SSR HTML (`/empregos-em-{state-slug}.aspx`) | Brazil, all fields; regional + home office |
 | **Indeed Brasil** | Scrapling (undetected browser) | Brazil, all fields, **strong outside tech** (retail, food service, customer service) and **neighborhood/proximity** search (e.g. "Asa Norte, Brasília - DF") |
-| **Trampos.co** | JSON embedded in `window.initialLoad` | Brazilian tech / communication / design |
+| **Trampos.co** | JSON API `/api/v2/opportunities` | Brazilian tech / communication / design |
 | **LinkedIn (public)** | `jobs-guest` endpoint + Scrapling fallback (undetected browser) | Brazil + worldwide; fast guest endpoint + fallback on 429. The region is sent as free text; only Brazil's geoId is used (the state/city ones pointed to Manchester and Florence) |
 | **We Work Remotely** | Official RSS per category | Remote worldwide, tech focus |
 | **Remotive** | Public JSON API | Remote worldwide |
+| **Gupy** | `__NEXT_DATA__` JSON from the portal search page | Brazilian generalist, large companies, full description |
 | **Arbeitnow** | Public JSON API | EU / DACH + remote worldwide |
 | Google Jobs | Playwright (off) | Closed to anonymous users since 2023 (rechecked 2026-08-30) |
 
@@ -352,6 +381,8 @@ API at `http://127.0.0.1:8765` (docs at `/docs`). App at `http://localhost:5173`
 | GET  | `/health` | API status, sources, scheduler and email config |
 | GET  | `/settings` | Masked SMTP status + scheduled jobs |
 | GET  | `/sources` | Available job sources (scrapers) |
+| GET  | `/sources/health` | Health of each source: status, last success, error, averages |
+| POST | `/sources/{source}/check` | Runs one source now with a test term |
 | POST | `/scrape` | Live scrape with a `JobFilter`, then persist |
 | POST | `/jobs/search` | Apply a filter to stored jobs only |
 | GET  | `/jobs?limit=&offset=` | List stored jobs |
@@ -458,7 +489,7 @@ JobFinder/
 │   │   ├── bootstrap.py             # Registers scrapers and opens the database
 │   │   ├── config.py                # Settings from .env
 │   │   ├── api/
-│   │   │   ├── jobs.py              # /scrape, /jobs, /sources
+│   │   │   ├── jobs.py              # /scrape, /jobs, /sources, /sources/health
 │   │   │   ├── filters.py           # CRUD + run-now + test-email
 │   │   │   ├── courses.py           # LearnFinder
 │   │   │   ├── profile.py           # candidate profile + imports
@@ -471,7 +502,7 @@ JobFinder/
 │   │   ├── models/                  # job.py (Job, JobFilter, SavedFilter, enums) + course.py + profile.py
 │   │   ├── scrapers/                # arbeitnow, infojobs, remotive,
 │   │   │                            # vagas_com, trampos, weworkremotely,
-│   │   │                            # linkedin, indeed, google_jobs (+ _playwright)
+│   │   │                            # linkedin, indeed, gupy, google_jobs (+ _playwright)
 │   │   └── services/
 │   │       ├── db.py                # SQLite connection + migrations
 │   │       ├── legacy_import.py     # one-time import of the old JSON files
@@ -490,11 +521,13 @@ JobFinder/
 │   │       ├── job_details.py       # full description from the job page
 │   │       ├── matcher.py           # word boundaries, aliases, accent-insensitive
 │   │       ├── scrape_service.py    # orchestrates scrapers
+│   │       ├── source_health.py     # records every run per source + timeout + panel
 │   │       ├── email_service.py     # Gmail SMTP + HTML templates
 │   │       ├── alert_service.py     # scrape + dedup + email
 │   │       └── scheduler.py         # async APScheduler
 │   ├── data/                        # jobfinder.db (gitignored) + curated_*.json
 │   ├── .env / .env.example
+│   ├── tests/                       # pytest: saved-page parsers, health, --live
 │   └── requirements.txt
 ├── frontend/
 │   ├── src/
@@ -518,6 +551,7 @@ JobFinder/
 │   │       ├── OutboxPage.tsx       # approval queue and send history
 │   │       ├── ProfilePage.tsx      # candidate profile + imports
 │   │       ├── FiltersPage.tsx      # saved filters + actions
+│   │       ├── SourcesPage.tsx      # source health
 │   │       └── SettingsPage.tsx     # SMTP + scheduler
 │   ├── index.html
 │   ├── vite.config.ts               # proxies /api -> backend
@@ -533,6 +567,7 @@ JobFinder/
 3. Implement `async def fetch(self, jobFilter: JobFilter) -> list[Job]`.
 4. Register it in `app/bootstrap.py` and add the ID to `JobSource` in `app/models/job.py`.
 5. Add the ID and label to `frontend/src/api/types.ts` (`JobSource` + `SOURCE_LABELS`).
+6. Keep parsing in a pure function, save a real page in `backend/tests/fixtures` and add it to `PARSERS` in `tests/test_scrapers.py`.
 
 If the source needs JavaScript, import `browserPage` from `app/scrapers/_playwright.py`: it already handles the Chromium lifecycle, user agent, viewport and blocking of images/fonts.
 

@@ -8,6 +8,7 @@ import type {
   SavedFilterUpdate,
   ScrapeResult,
   SettingsStatus,
+  SourceHealth,
   SourceInfo,
 } from './types'
 import type {
@@ -79,6 +80,12 @@ async function upload<T>(path: string, file: File): Promise<T> {
 export const api = {
   health: () => request<HealthStatus>('/health'),
   listSources: () => request<SourceInfo[]>('/sources'),
+  sourcesHealth: () => request<SourceHealth[]>('/sources/health'),
+  checkSource: (source: string, keyword: string) =>
+    request<SourceHealth>(`/sources/${source}/check`, {
+      method: 'POST',
+      body: JSON.stringify({ keyword }),
+    }),
   scrape: (filter: JobFilter) =>
     request<ScrapeResult>('/scrape', {
       method: 'POST',

@@ -32,6 +32,7 @@ export type JobSource =
   | 'trampos'
   | 'weworkremotely'
   | 'indeed'
+  | 'gupy'
 
 export interface JobListing {
   source: JobSource
@@ -238,6 +239,7 @@ export const SOURCE_LABELS: Record<JobSource, string> = {
   trampos: 'Trampos.co',
   weworkremotely: 'We Work Remotely',
   indeed: 'Indeed Brasil',
+  gupy: 'Gupy',
 }
 
 export const ALERT_FREQ_LABELS: Record<AlertFrequency, string> = {
@@ -245,4 +247,32 @@ export const ALERT_FREQ_LABELS: Record<AlertFrequency, string> = {
   every_4h: 'A cada 4 horas',
   daily: 'Diariamente (manhã)',
   weekly: 'Semanalmente (segunda)',
+}
+
+export type SourceHealthStatus = 'ok' | 'empty' | 'failing' | 'never' | 'disabled'
+
+export interface SourceRun {
+  startedAt: string
+  durationMs: number
+  ok: boolean
+  jobCount: number
+  error: string | null
+}
+
+export interface SourceHealth {
+  source: JobSource
+  name: string
+  enabled: boolean
+  status: SourceHealthStatus
+  lastRunAt: string | null
+  lastSuccessAt: string | null
+  lastJobCount: number | null
+  lastError: string | null
+  lastErrorAt: string | null
+  consecutiveFailures: number
+  runs: number
+  successRate: number | null
+  averageJobs: number | null
+  averageDurationMs: number | null
+  recent: SourceRun[]
 }

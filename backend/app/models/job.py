@@ -57,6 +57,7 @@ class JobSource(str, Enum):
     TRAMPOS = "trampos"
     WWR = "weworkremotely"
     INDEED = "indeed"
+    GUPY = "gupy"
 
 
 class JobListing(BaseModel):

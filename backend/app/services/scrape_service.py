@@ -3,9 +3,10 @@ from __future__ import annotations
 import asyncio
 
 from app.models.job import Job, JobFilter, JobSource, ScrapeResult
-from app.scrapers.base import ScrapeError, registry
+from app.scrapers.base import registry
 from app.services import storage
 from app.services.matcher import applyFilter
+from app.services.source_health import runScraper
 
 
 async def runScrape(jobFilter: JobFilter) -> ScrapeResult:
@@ -13,19 +14,17 @@ async def runScrape(jobFilter: JobFilter) -> ScrapeResult:
     if not scrapers:
         return ScrapeResult(totalFound=0, newJobs=0, sourcesUsed=[], jobs=[])
 
-    results = await asyncio.gather(*(scraper.fetch(jobFilter) for scraper in scrapers), return_exceptions=True)
+    outcomes = await asyncio.gather(*(runScraper(scraper, jobFilter) for scraper in scrapers))
 
     scraped: list[Job] = []
     errors: list[str] = []
     sourcesUsed: list[JobSource] = []
-    for scraper, result in zip(scrapers, results):
-        if isinstance(result, ScrapeError):
-            errors.append(str(result))
-        elif isinstance(result, Exception):
-            errors.append(f"[{scraper.sourceId.value}] erro inesperado: {result}")
+    for outcome in outcomes:
+        if outcome.error:
+            errors.append(outcome.error)
         else:
-            sourcesUsed.append(scraper.sourceId)
-            scraped.extend(result)
+            sourcesUsed.append(outcome.source)
+            scraped.extend(outcome.jobs)
 
     jobs, newJobs = storage.upsertJobs(applyFilter(scraped, jobFilter))
     return ScrapeResult(totalFound=len(jobs), newJobs=newJobs, sourcesUsed=sourcesUsed, jobs=jobs, errors=errors)

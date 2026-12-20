@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { NavLink } from 'react-router-dom'
-import { Search, Briefcase, Bookmark, Settings, GraduationCap, UserRound, Moon, Sun, Sparkles, ScanSearch, FileText, ClipboardList, Send } from 'lucide-react'
+import { Search, Briefcase, Bookmark, Settings, GraduationCap, UserRound, Moon, Sun, Sparkles, ScanSearch, FileText, ClipboardList, Send, Activity } from 'lucide-react'
 import { cn } from '../lib/cn'
 
 const NAV = [
@@ -14,6 +14,7 @@ const NAV = [
   { to: '/linkedin', label: 'Análise LinkedIn', icon: ScanSearch, end: false },
   { to: '/resume', label: 'Currículo', icon: FileText, end: false },
   { to: '/learn', label: 'LearnFinder', icon: GraduationCap, end: false },
+  { to: '/sources', label: 'Saúde das fontes', icon: Activity, end: false },
   { to: '/settings', label: 'Configurações', icon: Settings, end: false },
 ]
 

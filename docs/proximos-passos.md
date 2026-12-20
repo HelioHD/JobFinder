@@ -1,6 +1,6 @@
 # JobFinder: o que já fizemos e o que falta
 
-Atualizado em 09/12/2026. Documento interno de planejamento (só pt-BR).
+Atualizado em 20/12/2026. Documento interno de planejamento (só pt-BR).
 O que cada etapa faz em detalhe está nos READMEs (`README.md` / `README-pt-BR.md`).
 
 ## Feito
@@ -15,6 +15,7 @@ O que cada etapa faz em detalhe está nos READMEs (`README.md` / `README-pt-BR.m
 | 13 | Aba "Currículo": PDF + Word no formato ATS, teste de leitura, banca de 7 avaliadores por vaga | `679a49f` |
 | 14 | Aba "Candidaturas": quadro, Salvar/Candidatei em todo card, follow-up depois de 7 dias | `2ca86a4` |
 | 15 | Aba "Envios": IA escreve o e-mail de candidatura, fila de aprovação, envio pelo Gmail com currículo anexo, limite diário | `04f0935` |
+| 16 | Aba "Saúde das fontes", testes dos scrapers com página salva (+ `--live`), Gupy, Trampos consertado (API), descrição do Indeed | branch `feature/stage-16-scraping` |
 
 Tudo em `main` e no GitHub (push em 09/12/2026).
 
@@ -35,12 +36,6 @@ Conferido em 09/12/2026: o LinkedIn entrou (importado duas vezes, ambos `Profile
 
 ## Próximas etapas
 
-### 16. Scraping confiável
-- Painel de saúde por fonte: último sucesso, vagas trazidas, erros.
-- Testes dos scrapers com HTML salvo, pra saber quando um site mudou.
-- Fonte nova: **Gupy**.
-- Tentar trazer a descrição do Indeed (hoje bloqueia HTTP simples).
-
 ### 17. UX
 - Painel do dia: vagas novas que combinam, candidaturas pedindo ação, próximos passos.
 - Exportar CSV (vagas e candidaturas).
@@ -57,8 +52,10 @@ Conferido em 09/12/2026: o LinkedIn entrou (importado duas vezes, ambos `Profile
 ## Limitações conhecidas
 
 - A banca leva de 2 a 5 minutos por vaga, e às vezes ainda solta uma frase genérica.
-- O Indeed vem sem descrição, então a nota dessas vagas é menos confiável.
-- Não há testes automatizados ainda (entram na etapa 16).
+- Testes só cobrem os scrapers e a saúde das fontes; o resto (IA, banca, envio) ainda é testado na mão.
+- Google Jobs segue desligado (o Google não serve mais o widget pra anônimo) e não tem teste de parser.
+- A descrição do Indeed leva de 5 a 15 s por vaga (abre navegador) e às vezes cai no login mesmo com 3 tentativas.
+- O Vagas.com tem pouquíssima vaga hoje (4 pra "desenvolvedor" em 20/12); o problema é do site, não do scraper.
 - Poucas vagas trazem e-mail no anúncio (2 das 283 do banco hoje). Na maioria, o caminho é "Copiar texto" +
   "Candidatei pelo site", ou colar o e-mail que você achar.
 - O e-mail leva de 20 segundos a 2 minutos pra ser escrito (a primeira vez demora mais, o modelo carrega).
